@@ -1,0 +1,18 @@
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+
+# Swift Package Manager
+.build/
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.local
+Secrets.plist
+GoogleService-Info.plist
+Config.plist

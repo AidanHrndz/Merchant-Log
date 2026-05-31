@@ -5,13 +5,75 @@
 //  Created by Aidan Hernandez Solis on 5/19/26.
 //
 
+//import SwiftUI
+//
+//@main
+//struct Merchant_LogApp: App {
+//    var body: some Scene {
+//        WindowGroup {
+//            ContentView()
+//        }
+//    }
+//}
+
+//import SwiftUI
+//
+//@main
+//struct MerchantLogApp: SwiftUI.App {
+//
+//    init() {
+//        openDatabase()
+//    }
+//
+//    var body: some Scene {
+//        WindowGroup {
+//            ContentView()
+//        }
+//    }
+//
+//    private func openDatabase() {
+//        // Store the DB in the app's Documents folder —
+//        // persists across launches, excluded from iCloud by default.
+//        let docs = FileManager.default
+//            .urls(for: .documentDirectory, in: .userDomainMask)[0]
+//        let dbPath = docs.appendingPathComponent("merchantlog.sqlite").path
+//
+//        let ok = MLDatabaseBridge.openDatabase(atPath: dbPath)
+//        if !ok {
+//            // In production you'd show an alert; for now log it.
+//            print("[MerchantLog] Database failed to open: \(MLDatabaseBridge.lastError())")
+//        } else {
+//            print("[MerchantLog] Database ready at \(dbPath)")
+//        }
+//    }
+//}
+
 import SwiftUI
 
 @main
-struct Merchant_LogApp: App {
+struct MerchantLogApp: App {
+
+    init() {
+        openDatabase()
+        NotificationService.shared.requestPermission()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+        }
+    }
+
+    private func openDatabase() {
+        let docs = FileManager.default
+            .urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let dbPath = docs.appendingPathComponent("merchantlog.sqlite").path
+
+        let ok = MLDatabaseBridge.openDatabase(atPath: dbPath)
+        if ok {
+            print("[MerchantLog] ✅ Database ready at \(dbPath)")
+        } else {
+            print("[MerchantLog] ❌ Database failed: \(MLDatabaseBridge.lastError())")
         }
     }
 }

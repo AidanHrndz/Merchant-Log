@@ -1,0 +1,122 @@
+//
+//  MLBridge.h
+//  Merchant Log
+//
+//  Created by Aidan Hernandez Solis on 5/19/26.
+//
+#import <Foundation/Foundation.h> //import apple's foundation frameworl(for NS..)
+
+NS_ASSUME_NONNULL_BEGIN//asummes no pinter is NIL unless explicitly stated
+
+//Debt age bucket (mirrors ML::DebtAge)
+typedef NS_ENUM(NSInteger, MLDebtAge) {
+    MLDebtAgeCurrent  = 0,   // 0–30 days = green
+    MLDebtAgeWarning  = 1,   // 31–60 days = yellow
+    MLDebtAgeOverdue  = 2    // 60+ days = red
+};
+
+//Model objects exposed to Swift
+@interface MLClientObject : NSObject //@interface begins a class def(ex.MLClient is class and NSObject ing=herits from it)
+@property (nonatomic) int64_t      clientId; //nonatomic = dont make acess thread safe(getter & setters dont use locks-> it faster)
+@property (nonatomic, copy) NSString *name; //copy makes a copy of the string instead of sharing it
+@property (nonatomic, copy) NSString *city;
+@property (nonatomic, copy) NSString *address;
+@property (nonatomic, copy) NSString *phone;
+@property (nonatomic, copy, nullable) NSString *photoPath;
+@property (nonatomic, copy) NSString *currencySymbol;
+@property (nonatomic, copy) NSString *notes;
+@property (nonatomic) BOOL          isArchived;
+@property (nonatomic) int64_t       createdAt;
+
+// Computed balance fields
+@property (nonatomic) double        totalOwed;
+@property (nonatomic) double        totalPaid;
+@property (nonatomic) double        outstandingBalance;
+@property (nonatomic) MLDebtAge     debtAge;
+@end
+
+@interface MLTransactionObject : NSObject
+@property (nonatomic) int64_t      transactionId;
+@property (nonatomic) int64_t      clientId;
+@property (nonatomic) int64_t      categoryId;   // 0 = none
+@property (nonatomic, copy) NSString *itemDescription;
+@property (nonatomic) double        price;
+@property (nonatomic) int           quantity;
+@property (nonatomic, copy, nullable) NSString *photoPath;
+@property (nonatomic) int64_t       deliveredAt;
+@property (nonatomic) int64_t       dueDate;      // 0 = none
+@property (nonatomic) int64_t       createdAt;
+@property (nonatomic, readonly) double totalValue;
+@end
+
+@interface MLPaymentObject : NSObject
+@property (nonatomic) int64_t      paymentId;
+@property (nonatomic) int64_t      clientId;
+@property (nonatomic) int64_t      transactionId; // 0 = none
+@property (nonatomic) double       amount;
+@property (nonatomic, copy) NSString *note;
+@property (nonatomic, copy, nullable) NSString *photoPath;
+@property (nonatomic) int64_t      paidAt;
+@end
+
+@interface MLCategoryObject : NSObject
+@property (nonatomic) int64_t      categoryId;
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic, copy) NSString *colorHex;
+@end
+
+//Analytics snapshot
+@interface MLAnalyticsObject : NSObject
+@property (nonatomic) double totalOutstanding;
+@property (nonatomic) double collectedThisMonth;
+@property (nonatomic) int    overdueCount;
+@end
+
+//The main bridge class
+@interface MLDatabaseBridge : NSObject
+
+//Call once on app launch with the path to your SQLite file.
+//Returns YES on success.
++ (BOOL)openDatabaseAtPath:(NSString *)path; //+ means class(static)method(ex. static bool open.., static func open..)
+
+//Returns the last error string if any operation fails.
++ (NSString *)lastError;
+
+//Clients
++ (nullable MLClientObject *)insertClient:(MLClientObject *)client;
++ (BOOL)updateClient:(MLClientObject *)client;
++ (BOOL)archiveClient:(int64_t)clientId archived:(BOOL)archived;
++ (BOOL)deleteClient:(int64_t)clientId;
+
+///lPass empty strings to skip that filter. Set includeArchived=YES to show archived.
++ (NSArray<MLClientObject *> *)fetchClientsWithName:(NSString *)name
+                                               city:(NSString *)city
+                                    includeArchived:(BOOL)includeArchived;
+
++ (nullable MLClientObject *)fetchClientById:(int64_t)clientId;
+
+//Transactions
++ (nullable MLTransactionObject *)insertTransaction:(MLTransactionObject *)txn;
++ (BOOL)updateTransaction:(MLTransactionObject *)txn;
++ (BOOL)deleteTransaction:(int64_t)transactionId;
++ (NSArray<MLTransactionObject *> *)fetchTransactionsForClient:(int64_t)clientId;
++ (NSArray<MLTransactionObject *> *)fetchTransactionsForCategory:(int64_t)categoryId;
++ (NSArray<MLTransactionObject *> *)fetchOverdueTransactions;
+
+//Payments
++ (nullable MLPaymentObject *)insertPayment:(MLPaymentObject *)payment;
++ (BOOL)deletePayment:(int64_t)paymentId;
++ (NSArray<MLPaymentObject *> *)fetchPaymentsForClient:(int64_t)clientId;
+
+//Categories
++ (nullable MLCategoryObject *)insertCategory:(MLCategoryObject *)category;
++ (BOOL)updateCategory:(MLCategoryObject *)category;
++ (BOOL)deleteCategory:(int64_t)categoryId;
++ (NSArray<MLCategoryObject *> *)fetchAllCategories;
+
+//Analytics
++ (MLAnalyticsObject *)fetchAnalytics;
+
+@end
+
+NS_ASSUME_NONNULL_END
