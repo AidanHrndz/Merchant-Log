@@ -54,7 +54,8 @@ struct PhotoPickerView: View {
                 }
             }
         }
-        .onChange(of: pickerItem) { item in
+        .onChange(of: pickerItem) {
+            let item = pickerItem
             Task {
                 guard let item,
                       let data  = try? await item.loadTransferable(type: Data.self),

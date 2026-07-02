@@ -33,9 +33,15 @@ struct ClientListView: View {
             }
             .navigationTitle("Clients")
             .searchable(text: $vm.searchName, prompt: "Search by name")
-            .onChange(of: vm.searchName) {vm.load() }
+            .onChange(of: vm.searchName) { vm.load() }
+            .onChange(of: vm.searchCity)  { vm.load() }
             .onAppear { vm.load() }
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    NavigationLink(destination: ArchiveView()) {
+                        Image(systemName: "archivebox")
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showAddClient = true
@@ -83,27 +89,49 @@ struct ClientListView: View {
     // ── Client list ───────────────────────────────────────────────────────────
 
     private var clientList: some View {
-        List {
-            ForEach(vm.clients, id: \.clientId) { client in
-                NavigationLink(destination: ClientDetailView(client: client)) {
-                    clientRow(client)
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) {
-                        vm.delete(client)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
+        VStack(spacing: 0) {
+            // City filter bar
+            HStack {
+                Image(systemName: "mappin.circle")
+                    .foregroundColor(.secondary)
+                TextField("Filter by city", text: $vm.searchCity)
+                    .autocorrectionDisabled()
+                if !vm.searchCity.isEmpty {
                     Button {
-                        vm.archive(client)
+                        vm.searchCity = ""
+                        vm.load()
                     } label: {
-                        Label("Archive", systemImage: "archivebox")
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
                     }
-                    .tint(.orange)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(Color(.secondarySystemBackground))
+
+            List {
+                ForEach(vm.clients, id: \.clientId) { client in
+                    NavigationLink(destination: ClientDetailView(client: client)) {
+                        clientRow(client)
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            vm.delete(client)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        Button {
+                            vm.archive(client)
+                        } label: {
+                            Label("Archive", systemImage: "archivebox")
+                        }
+                        .tint(.orange)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
         }
-        .listStyle(.insetGrouped)
     }
 
     // ── Single row ────────────────────────────────────────────────────────────

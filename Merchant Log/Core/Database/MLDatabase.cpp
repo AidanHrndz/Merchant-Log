@@ -185,13 +185,46 @@ static Client clientFromStmt(sqlite3_stmt* stmt) {
     return c;
 }
 
+//std::vector<Client> Database::fetchClients(const std::string& nameFilter,
+//                                            const std::string& cityFilter,
+//                                            bool includeArchived) {
+//    std::string sql =
+//        "SELECT id,name,city,address,phone,photo_path,currency_symbol,"
+//        "notes,is_archived,created_at FROM clients WHERE 1=1";
+//    if (!includeArchived)    sql += " AND is_archived=0";
+//    if (!nameFilter.empty()) sql += " AND name LIKE ?";
+//    if (!cityFilter.empty()) sql += " AND city LIKE ?";
+//    sql += " ORDER BY name ASC;";
+//
+//    sqlite3_stmt* stmt = nullptr;
+//    sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr);
+//
+//    int idx = 1;
+//    std::string namePat = "%" + nameFilter + "%";
+//    std::string cityPat = "%" + cityFilter + "%";
+//    if (!nameFilter.empty()) sqlite3_bind_text(stmt, idx++, namePat.c_str(), -1, SQLITE_TRANSIENT);
+//    if (!cityFilter.empty()) sqlite3_bind_text(stmt, idx++, cityPat.c_str(), -1, SQLITE_TRANSIENT);
+//
+//    std::vector<Client> results;
+//    while (sqlite3_step(stmt) == SQLITE_ROW)
+//        results.push_back(clientFromStmt(stmt));
+//    sqlite3_finalize(stmt);
+//    return results;
+//}
 std::vector<Client> Database::fetchClients(const std::string& nameFilter,
                                             const std::string& cityFilter,
                                             bool includeArchived) {
     std::string sql =
         "SELECT id,name,city,address,phone,photo_path,currency_symbol,"
-        "notes,is_archived,created_at FROM clients WHERE 1=1";
-    if (!includeArchived)    sql += " AND is_archived=0";
+        "notes,is_archived,created_at FROM clients WHERE ";
+
+    // Key fix: never mix archived and active in one query
+    if (includeArchived) {
+        sql += "is_archived=1";          // archived view: ONLY archived
+    } else {
+        sql += "is_archived=0";          // main list: ONLY active
+    }
+
     if (!nameFilter.empty()) sql += " AND name LIKE ?";
     if (!cityFilter.empty()) sql += " AND city LIKE ?";
     sql += " ORDER BY name ASC;";
@@ -202,8 +235,10 @@ std::vector<Client> Database::fetchClients(const std::string& nameFilter,
     int idx = 1;
     std::string namePat = "%" + nameFilter + "%";
     std::string cityPat = "%" + cityFilter + "%";
-    if (!nameFilter.empty()) sqlite3_bind_text(stmt, idx++, namePat.c_str(), -1, SQLITE_TRANSIENT);
-    if (!cityFilter.empty()) sqlite3_bind_text(stmt, idx++, cityPat.c_str(), -1, SQLITE_TRANSIENT);
+    if (!nameFilter.empty())
+        sqlite3_bind_text(stmt, idx++, namePat.c_str(), -1, SQLITE_TRANSIENT);
+    if (!cityFilter.empty())
+        sqlite3_bind_text(stmt, idx++, cityPat.c_str(), -1, SQLITE_TRANSIENT);
 
     std::vector<Client> results;
     while (sqlite3_step(stmt) == SQLITE_ROW)

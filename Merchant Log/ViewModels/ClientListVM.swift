@@ -18,7 +18,8 @@ class ClientListVM: ObservableObject {
         clients = MLDatabaseBridge.fetchClients(
             withName: searchName,
             city: searchCity,
-            includeArchived: showArchived
+            //includeArchived: showArchived
+            includeArchived: false
         )
     }
 

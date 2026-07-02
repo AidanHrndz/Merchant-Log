@@ -61,6 +61,7 @@ struct MerchantLogApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+            //AuthGateView()
         }
     }
 
