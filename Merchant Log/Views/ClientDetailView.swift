@@ -9,11 +9,13 @@ import SwiftUI
 
 struct ClientDetailView: View {
     @StateObject private var vm: ClientDetailVM
-    @State private var showAddPayment     = false
-    @State private var showAddTransaction = false
-    @State private var selectedTab        = 0
-    @State private var showShareSheet: Bool = false
-    @State private var shareItems: [Any]    = []
+    @State private var showAddPayment:     Bool                  = false
+    @State private var showAddTransaction: Bool                  = false
+    @State private var showEditClient:     Bool                  = false
+    @State private var transactionToEdit:  MLTransactionObject?  = nil
+    @State private var selectedTab:        Int                   = 0
+    @State private var showShareSheet:     Bool                  = false
+    @State private var shareItems:         [Any]                 = []
 
     init(client: MLClientObject) {
         _vm = StateObject(wrappedValue: ClientDetailVM(client: client))
@@ -39,6 +41,14 @@ struct ClientDetailView: View {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Menu {
                     Button {
+                        showEditClient = true
+                    } label: {
+                        Label("Edit Client", systemImage: "pencil")
+                    }
+
+                    Divider()
+
+                    Button {
                         exportPDF()
                     } label: {
                         Label("Share Statement (PDF)", systemImage: "doc.richtext")
@@ -56,7 +66,7 @@ struct ClientDetailView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    Image(systemName: "ellipsis.circle")
                 }
 
                 Button {
@@ -79,12 +89,21 @@ struct ClientDetailView: View {
         .sheet(isPresented: $showAddTransaction) {
             AddTransactionView(client: vm.client) { vm.load() }
         }
+        .sheet(isPresented: $showEditClient) {
+            EditClientView(client: vm.client) { vm.load() }
+        }
+        .sheet(item: $transactionToEdit) { txn in
+            EditTransactionView(
+                transaction: txn,
+                client: vm.client
+            ) { vm.load() }
+        }
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(items: shareItems)
         }
     }
 
-    // ── Balance header ────────────────────────────────────────────────────────
+    //Balance header 
 
     private var balanceHeader: some View {
         VStack(spacing: 8) {
@@ -122,8 +141,7 @@ struct ClientDetailView: View {
         .background(Color(.systemGroupedBackground))
     }
 
-    // ── Tab picker ────────────────────────────────────────────────────────────
-
+    //Tab picker
     private var tabPicker: some View {
         Picker("Tab", selection: $selectedTab) {
             Text("Transactions").tag(0)
@@ -135,7 +153,7 @@ struct ClientDetailView: View {
         .background(Color(.systemGroupedBackground))
     }
 
-    // ── Transactions tab ──────────────────────────────────────────────────────
+    //Transactions tab
 
     private var transactionsTab: some View {
         LazyVStack(spacing: 0) {
@@ -190,7 +208,6 @@ struct ClientDetailView: View {
                         .frame(width: 40, height: 40)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
-
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("\(vm.client.currencySymbol)\(txn.totalValue, specifier: "%.2f")")
                         .fontWeight(.semibold)
@@ -205,6 +222,14 @@ struct ClientDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .swipeActions(edge: .leading) {
+            Button {
+                transactionToEdit = txn
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            .tint(.blue)
+        }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 vm.deleteTransaction(txn)
@@ -214,7 +239,7 @@ struct ClientDetailView: View {
         }
     }
 
-    // ── Payments tab ──────────────────────────────────────────────────────────
+    //Payments tab
 
     private var paymentsTab: some View {
         LazyVStack(spacing: 0) {
@@ -262,7 +287,6 @@ struct ClientDetailView: View {
                         .frame(width: 40, height: 40)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
-
                 Text("+\(vm.client.currencySymbol)\(pay.amount, specifier: "%.2f")")
                     .fontWeight(.semibold)
                     .foregroundColor(.green)
@@ -279,7 +303,7 @@ struct ClientDetailView: View {
         }
     }
 
-    // ── Info tab ──────────────────────────────────────────────────────────────
+    //Info tab
 
     private var infoTab: some View {
         VStack(spacing: 0) {
@@ -311,8 +335,7 @@ struct ClientDetailView: View {
         .padding(.vertical, 12)
     }
 
-    // ── Export actions ────────────────────────────────────────────────────────
-
+    //Export actions
     private func exportPDF() {
         guard let url = SharingService.shared.generateStatementPDF(
             client:       vm.client,
@@ -347,7 +370,7 @@ struct ClientDetailView: View {
         )
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+    //Helpers
 
     private func emptyMessage(icon: String, title: String, subtitle: String) -> some View {
         VStack(spacing: 10) {
@@ -374,7 +397,13 @@ struct ClientDetailView: View {
     }
 }
 
-// ── ShareSheet ────────────────────────────────────────────────────────────────
+//Extensions
+
+extension MLTransactionObject: Identifiable {
+    public var id: Int64 { transactionId }
+}
+
+//ShareSheet
 
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
@@ -383,5 +412,8 @@ struct ShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
 
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+    func updateUIViewController(
+        _ uiViewController: UIActivityViewController,
+        context: Context
+    ) {}
 }
