@@ -20,7 +20,8 @@ import SwiftUI
 
 struct ClientListView: View {
     @StateObject private var vm = ClientListVM()
-    @State private var showAddClient = false
+    @State private var showAddClient  = false
+    @State private var quickAddClient: MLClientObject? = nil
 
     var body: some View {
         NavigationView {
@@ -34,7 +35,7 @@ struct ClientListView: View {
             .navigationTitle("Clients")
             .searchable(text: $vm.searchName, prompt: "Search by name")
             .onChange(of: vm.searchName) { vm.load() }
-            .onChange(of: vm.searchCity)  { vm.load() }
+            .onChange(of: vm.searchCity) { vm.load() }
             .onAppear { vm.load() }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -53,6 +54,9 @@ struct ClientListView: View {
             }
             .sheet(isPresented: $showAddClient) {
                 AddClientView { vm.load() }
+            }
+            .sheet(item: $quickAddClient) { client in
+                QuickAddView(client: client) { vm.load() }
             }
         }
     }
@@ -112,8 +116,22 @@ struct ClientListView: View {
 
             List {
                 ForEach(vm.clients, id: \.clientId) { client in
-                    NavigationLink(destination: ClientDetailView(client: client)) {
-                        clientRow(client)
+                    HStack(spacing: 0) {
+                        // Tapping the row opens the profile
+                        NavigationLink(destination: ClientDetailView(client: client)) {
+                            clientRow(client)
+                        }
+
+                        // Quick add + button on the right
+                        Button {
+                            quickAddClient = client
+                        } label: {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(.green)
+                                .padding(.leading, 8)
+                        }
+                        .buttonStyle(.plain)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
@@ -216,4 +234,9 @@ struct ClientListView: View {
         default: return (String(parts[0].prefix(1)) + String(parts[1].prefix(1))).uppercased()
         }
     }
+}
+
+// Make MLClientObject usable with .sheet(item:)
+extension MLClientObject: Identifiable {
+    public var id: Int64 { clientId }
 }
