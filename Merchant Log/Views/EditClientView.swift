@@ -57,13 +57,19 @@ struct EditClientView: View {
                 }
 
                 Section(header: Text("Currency")) {
-                    HStack {
-                        Text("Symbol")
-                            .foregroundColor(.secondary)
-                            .frame(width: 80, alignment: .leading)
-                        TextField("$", text: $currencySymbol)
-                            .frame(width: 50)
+                    Picker("Currency", selection: $currencySymbol) {
+                        ForEach(Currency.all, id: \.symbol) { currency in
+                            HStack {
+                                Text(currency.symbol)
+                                    .fontWeight(.semibold)
+                                    .frame(width: 30)
+                                Text(currency.name)
+                                    .foregroundColor(.secondary)
+                            }
+                            .tag(currency.symbol)
+                        }
                     }
+                    .pickerStyle(.menu)
                 }
 
                 Section(header: Text("Notes")) {
@@ -90,6 +96,39 @@ struct EditClientView: View {
                 Text(errorMessage)
             }
         }
+    }
+    
+    struct Currency {
+        let symbol: String
+        let name:   String
+
+        static let all: [Currency] = [
+            Currency(symbol: "$",  name: "US Dollar"),
+            Currency(symbol: "€",  name: "Euro"),
+            Currency(symbol: "£",  name: "British Pound"),
+            Currency(symbol: "¥",  name: "Japanese Yen"),
+            Currency(symbol: "₱",  name: "Philippine Peso"),
+            Currency(symbol: "₩",  name: "South Korean Won"),
+            Currency(symbol: "₹",  name: "Indian Rupee"),
+            Currency(symbol: "₺",  name: "Turkish Lira"),
+            Currency(symbol: "₴",  name: "Ukrainian Hryvnia"),
+            Currency(symbol: "R$", name: "Brazilian Real"),
+            Currency(symbol: "MX$",name: "Mexican Peso"),
+            Currency(symbol: "C$", name: "Canadian Dollar"),
+            Currency(symbol: "A$", name: "Australian Dollar"),
+            Currency(symbol: "CHF",name: "Swiss Franc"),
+            Currency(symbol: "kr", name: "Swedish Krona"),
+            Currency(symbol: "zł", name: "Polish Zloty"),
+            Currency(symbol: "Kč", name: "Czech Koruna"),
+            Currency(symbol: "Rp", name: "Indonesian Rupiah"),
+            Currency(symbol: "₦",  name: "Nigerian Naira"),
+            Currency(symbol: "KSh",name: "Kenyan Shilling"),
+            Currency(symbol: "EGP",name: "Egyptian Pound"),
+            Currency(symbol: "AED",name: "UAE Dirham"),
+            Currency(symbol: "SAR",name: "Saudi Riyal"),
+            Currency(symbol: "HK$",name: "Hong Kong Dollar"),
+            Currency(symbol: "SGD",name: "Singapore Dollar"),
+        ]
     }
 
     private func populateFields() {
