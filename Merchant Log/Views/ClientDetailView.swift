@@ -16,6 +16,7 @@ struct ClientDetailView: View {
     @State private var selectedTab:        Int                   = 0
     @State private var showShareSheet:     Bool                  = false
     @State private var shareItems:         [Any]                 = []
+    @State private var showEditBalance: Bool = false
 
     init(client: MLClientObject) {
         _vm = StateObject(wrappedValue: ClientDetailVM(client: client))
@@ -44,6 +45,11 @@ struct ClientDetailView: View {
                         showEditClient = true
                     } label: {
                         Label("Edit Client", systemImage: "pencil")
+                    }
+                    Button {
+                        showEditBalance = true
+                    } label: {
+                        Label("Edit Balance", systemImage: "scalemass")
                     }
 
                     Divider()
@@ -100,6 +106,9 @@ struct ClientDetailView: View {
         }
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(items: shareItems)
+        }
+        .sheet(isPresented: $showEditBalance) {
+            EditBalanceView(client: vm.client) { vm.load() }
         }
     }
 
