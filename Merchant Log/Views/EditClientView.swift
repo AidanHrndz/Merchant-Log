@@ -29,7 +29,7 @@ struct EditClientView: View {
         NavigationView {
             Form {
                 Section(header: Text("Client Info")) {
-                    HStack {
+                HStack {
                         Text("Name")
                             .foregroundColor(.secondary)
                             .frame(width: 80, alignment: .leading)
@@ -55,7 +55,6 @@ struct EditClientView: View {
                             .keyboardType(.phonePad)
                     }
                 }
-
                 Section(header: Text("Currency")) {
                     Picker("Currency", selection: $currencySymbol) {
                         ForEach(Currency.all, id: \.symbol) { currency in
@@ -86,7 +85,7 @@ struct EditClientView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .fontWeight(.semibold)
+                    .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
             }

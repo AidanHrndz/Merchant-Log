@@ -27,7 +27,7 @@ struct AddClientView: View {
             Form {
                 // ── Basic info ────────────────────────────────────
                 Section(header: Text("Client Info")) {
-                    HStack {
+                HStack {
                         Text("Name")
                             .foregroundColor(.secondary)
                             .frame(width: 80, alignment: .leading)
@@ -56,7 +56,7 @@ struct AddClientView: View {
 
                 // ── Currency ──────────────────────────────────────
                 Section(header: Text("Currency")) {
-                    Picker("Currency", selection: $currencySymbol) {
+                Picker("Currency", selection: $currencySymbol) {
                         ForEach(Currency.all, id: \.symbol) { currency in
                             HStack {
                                 Text(currency.symbol)
@@ -73,7 +73,7 @@ struct AddClientView: View {
 
                 // ── Notes ─────────────────────────────────────────
                 Section(header: Text("Notes")) {
-                    TextEditor(text: $notes)
+                TextEditor(text: $notes)
                         .frame(minHeight: 80)
                 }
             }

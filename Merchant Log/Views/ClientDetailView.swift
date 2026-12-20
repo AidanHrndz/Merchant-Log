@@ -17,6 +17,7 @@ struct ClientDetailView: View {
     @State private var showShareSheet:     Bool                  = false
     @State private var shareItems:         [Any]                 = []
     @State private var showEditBalance: Bool = false
+    @State private var showTransactionSearch: Bool = false
 
     init(client: MLClientObject) {
         _vm = StateObject(wrappedValue: ClientDetailVM(client: client))
@@ -73,6 +74,19 @@ struct ClientDetailView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
+                }
+                Button {
+                    withAnimation {
+                        showTransactionSearch.toggle()
+                        if !showTransactionSearch {
+                            vm.searchText = ""
+                        }
+                    }
+                } label: {
+                    Image(systemName: showTransactionSearch
+                          ? "magnifyingglass.circle.fill"
+                          : "magnifyingglass")
+                        .foregroundColor(showTransactionSearch ? .green : .primary)
                 }
 
                 Button {
@@ -166,14 +180,40 @@ struct ClientDetailView: View {
 
     private var transactionsTab: some View {
         LazyVStack(spacing: 0) {
-            if vm.transactions.isEmpty {
+            // Search bar — visible when toggled
+            if showTransactionSearch {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
+                    TextField("Search transactions", text: $vm.searchText)
+                        .autocorrectionDisabled()
+                    if !vm.searchText.isEmpty {
+                        Button {
+                            vm.searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .padding(10)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+            }
+
+            if vm.filteredTransactions.isEmpty {
                 emptyMessage(
-                    icon: "cart",
-                    title: "No transactions",
-                    subtitle: "Tap the cart button to add one"
+                    icon: vm.searchText.isEmpty ? "cart" : "magnifyingglass",
+                    title: vm.searchText.isEmpty ? "No transactions" : "No results",
+                    subtitle: vm.searchText.isEmpty
+                        ? "Tap the cart button to add one"
+                        : "Try a different search term"
                 )
             } else {
-                ForEach(vm.transactions, id: \.transactionId) { txn in
+                ForEach(vm.filteredTransactions, id: \.transactionId) { txn in
                     transactionRow(txn)
                     Divider().padding(.leading, 16)
                 }

@@ -12,24 +12,26 @@ struct AddTransactionView: View {
     let client: MLClientObject
     var onSave: () -> Void
 
-    @State private var itemDescription: String = ""
-    @State private var priceText: String       = ""
-    @State private var quantityText: String    = "1"
-    @State private var selectedCategoryId: Int64 = 0
-    @State private var categories: [MLCategoryObject] = []
-    @State private var newCategoryName: String = ""
-    @State private var showAddCategory: Bool   = false
-    @State private var showError: Bool         = false
-    @State private var errorMessage: String    = ""
-    @State private var hasDueDate: Bool    = false
-    @State private var dueDate: Date       = Date().addingTimeInterval(86400 * 7)
-    @State private var selectedPhoto: UIImage? = nil
-    @State private var savedPhotoPath: String? = nil
+    @State private var itemDescription:    String = ""
+    @State private var priceText:          String = ""
+    @State private var quantityText:       String = "1"
+    @State private var selectedCategoryId: Int64  = 0
+    @State private var categories:         [MLCategoryObject] = []
+    @State private var newCategoryName:    String = ""
+    @State private var showAddCategory:    Bool   = false
+    @State private var showError:          Bool   = false
+    @State private var errorMessage:       String = ""
+    @State private var hasDueDate:         Bool   = false
+    @State private var dueDate:            Date   = Date().addingTimeInterval(86400 * 7)
+    @State private var selectedPhoto:      UIImage? = nil
+    @State private var savedPhotoPath:     String?  = nil
 
-    private var price: Double    { Double(priceText) ?? 0 }
+    private var price:    Double { Double(priceText) ?? 0 }
     private var quantity: Int    { Int(quantityText) ?? 1 }
-    private var total: Double    { price * Double(quantity) }
-    private var canSave: Bool    { !itemDescription.trimmingCharacters(in: .whitespaces).isEmpty && price > 0 }
+    private var total:    Double { price * Double(quantity) }
+    private var canSave:  Bool   {
+        !itemDescription.trimmingCharacters(in: .whitespaces).isEmpty && price > 0
+    }
 
     var body: some View {
         NavigationView {
@@ -64,7 +66,6 @@ struct AddTransactionView: View {
                                 .frame(width: 70, alignment: .leading)
                             Text("\(client.currencySymbol)\(total, specifier: "%.2f")")
                                 .fontWeight(.semibold)
-                                .foregroundColor(.primary)
                         }
                     }
                 }
@@ -90,7 +91,7 @@ struct AddTransactionView: View {
                             .font(.subheadline)
                     }
                 }
-                
+
                 Section(header: Text("Due Date")) {
                     Toggle("Set a due date", isOn: $hasDueDate)
                     if hasDueDate {
@@ -103,7 +104,7 @@ struct AddTransactionView: View {
                         .datePickerStyle(.graphical)
                     }
                 }
-                
+
                 Section(header: Text("Photo (Optional)")) {
                     PhotoPickerView(
                         selectedImage: $selectedPhoto,
@@ -145,6 +146,7 @@ struct AddTransactionView: View {
 
     private func loadCategories() {
         categories = MLDatabaseBridge.fetchAllCategories()
+            as? [MLCategoryObject] ?? []
     }
 
     private func saveCategory() {
@@ -177,15 +179,14 @@ struct AddTransactionView: View {
             return
         }
 
-        // Schedule notification if due date was set
         if hasDueDate {
             NotificationService.shared.scheduleDueDateReminder(
-                transactionId: saved.transactionId,
-                clientName:    client.name,
+                transactionId:   saved.transactionId,
+                clientName:      client.name,
                 itemDescription: txn.itemDescription,
-                amount:        txn.totalValue,
-                currencySymbol: client.currencySymbol,
-                dueDate:       dueDate
+                amount:          txn.totalValue,
+                currencySymbol:  client.currencySymbol,
+                dueDate:         dueDate
             )
         }
 
