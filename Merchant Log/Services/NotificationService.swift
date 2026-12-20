@@ -41,6 +41,43 @@ class NotificationService {
         currencySymbol: String,
         dueDate: Date
     ) {
+        // Permission is requested the first time a reminder is actually needed, not at
+        // launch, so the system prompt appears with context.
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            let schedule = {
+                self.addDueDateRequests(
+                    transactionId: transactionId, clientName: clientName,
+                    itemDescription: itemDescription, amount: amount,
+                    currencySymbol: currencySymbol, dueDate: dueDate)
+            }
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                schedule()
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                    if granted { schedule() }
+                }
+            default:
+                break   // denied: nothing can be delivered
+            }
+        }
+    }
+
+    // Reminders fire at 9:00 AM local time on the day, not at whatever time of day
+    // the date happened to be picked.
+    private func morning(of day: Date) -> Date {
+        Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
+    }
+
+    private func addDueDateRequests(
+        transactionId: Int64,
+        clientName: String,
+        itemDescription: String,
+        amount: Double,
+        currencySymbol: String,
+        dueDate: Date
+    ) {
         let center = UNUserNotificationCenter.current()
 
         // Cancel any existing notifications for this transaction
@@ -49,11 +86,11 @@ class NotificationService {
         let amountStr = String(format: "%@%.2f", currencySymbol, amount)
 
         // ── 1 day before ─────────────────────────────────────────────────────
-        let dayBefore = dueDate.addingTimeInterval(-86400)
+        let dayBefore = morning(of: dueDate.addingTimeInterval(-86400))
         if dayBefore > Date() {
             let content         = UNMutableNotificationContent()
-            content.title       = "Payment due tomorrow"
-            content.body        = "\(clientName) owes \(amountStr) for \(itemDescription)"
+            content.title       = String(localized: "Payment due tomorrow")
+            content.body        = String(localized: "\(clientName) owes \(amountStr) for \(itemDescription)")
             content.sound       = .default
             content.userInfo    = ["transactionId": transactionId]
 
@@ -78,16 +115,17 @@ class NotificationService {
         }
 
         // ── On due date ───────────────────────────────────────────────────────
-        if dueDate > Date() {
+        let dueMorning = morning(of: dueDate)
+        if dueMorning > Date() {
             let content         = UNMutableNotificationContent()
-            content.title       = "Payment due today"
-            content.body        = "\(clientName) owes \(amountStr) for \(itemDescription)"
+            content.title       = String(localized: "Payment due today")
+            content.body        = String(localized: "\(clientName) owes \(amountStr) for \(itemDescription)")
             content.sound       = .default
             content.userInfo    = ["transactionId": transactionId]
 
             let components = Calendar.current.dateComponents(
                 [.year, .month, .day, .hour, .minute],
-                from: dueDate
+                from: dueMorning
             )
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: components,
@@ -168,6 +206,41 @@ class NotificationService {
                 print("[Notifications] Badge clear error: \(error)")
             }
         }
+    }
+
+    // ── Rebuild all reminders ─────────────────────────────────────────────────
+    // Used after restoring a backup: pending reminders belonged to the old data.
+    // Output: one set of reminders for every future due date of every active client
+    //         that still owes money.
+
+    func rescheduleAll() {
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+
+        let clients = MLDatabaseBridge.fetchClients(withName: "", city: "", includeArchived: false)
+        for client in clients where client.outstandingBalance > 0 {
+            let txns = MLDatabaseBridge.fetchTransactions(forClient: client.clientId)
+                as? [MLTransactionObject] ?? []
+            for txn in txns where txn.dueDate > 0 {
+                let due = Date(timeIntervalSince1970: TimeInterval(txn.dueDate))
+                guard due > Date() else { continue }
+                scheduleDueDateReminder(
+                    transactionId:   txn.transactionId,
+                    clientName:      client.name,
+                    itemDescription: txn.itemDescription,
+                    amount:          txn.totalValue,
+                    currencySymbol:  client.currencySymbol,
+                    dueDate:         due
+                )
+            }
+        }
+    }
+
+    // ── Cancel every reminder of one client ───────────────────────────────────
+
+    func cancelAllReminders(forClientId clientId: Int64) {
+        let txns = MLDatabaseBridge.fetchTransactions(forClient: clientId)
+            as? [MLTransactionObject] ?? []
+        for txn in txns { cancelReminder(for: txn.transactionId) }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

@@ -40,23 +40,21 @@ struct DashboardView: View {
 
     private var summaryCards: some View {
         VStack(spacing: 12) {
-            // Total outstanding — full width
-            statCard(
+            // Total outstanding: one line per currency, never mixed
+            currencyCard(
                 title: "Total Outstanding",
-                value: formattedAmount(vm.totalOutstanding),
                 icon: "dollarsign.circle.fill",
-                color: vm.totalOutstanding > 0 ? .red : .green,
-                fullWidth: true
+                lines: vm.currencyTotals.map { (symbol: $0.symbol, amount: $0.outstanding) },
+                color: .red
             )
 
             // Collected + overdue side by side
-            HStack(spacing: 12) {
-                statCard(
+            HStack(alignment: .top, spacing: 12) {
+                currencyCard(
                     title: "Collected This Month",
-                    value: formattedAmount(vm.collectedThisMonth),
                     icon: "arrow.down.circle.fill",
-                    color: .green,
-                    fullWidth: false
+                    lines: vm.currencyTotals.map { (symbol: $0.symbol, amount: $0.collectedThisMonth) },
+                    color: .green
                 )
                 statCard(
                     title: "Overdue Accounts",
@@ -69,8 +67,45 @@ struct DashboardView: View {
         }
     }
 
+    // Card listing an amount per currency. Zero amounts are shown in green/secondary
+    // so "Total Outstanding" reads as good news when nobody owes anything.
+    private func currencyCard(
+        title: LocalizedStringKey,
+        icon: String,
+        lines: [(symbol: String, amount: Double)],
+        color: Color
+    ) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 28))
+                .foregroundColor(color)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                if lines.isEmpty {
+                    Text(formattedAmount(0, symbol: "$"))
+                        .font(.title3).fontWeight(.bold)
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        Text(formattedAmount(line.amount, symbol: line.symbol))
+                            .font(lines.count == 1 ? .title3 : .headline)
+                            .fontWeight(.bold)
+                            .foregroundColor(line.amount > 0 ? color : .secondary)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .frame(maxWidth: .infinity)
+    }
+
     private func statCard(
-        title: String,
+        title: LocalizedStringKey,
         value: String,
         icon: String,
         color: Color,
@@ -201,7 +236,7 @@ struct DashboardView: View {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private func formattedAmount(_ amount: Double) -> String {
-        String(format: "$%.2f", amount)
+    private func formattedAmount(_ amount: Double, symbol: String) -> String {
+        "\(symbol)\(String(format: "%.2f", amount))"
     }
 }

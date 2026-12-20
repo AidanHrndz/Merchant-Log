@@ -17,6 +17,8 @@ struct AddClientView: View {
     @State private var phone: String         = ""
     @State private var notes: String         = ""
     @State private var currencySymbol: String = "$"
+    @State private var selectedPhoto: UIImage?   = nil
+    @State private var savedPhotoPath: String?   = nil
     @State private var showError: Bool       = false
     @State private var errorMessage: String  = ""
 
@@ -54,6 +56,18 @@ struct AddClientView: View {
                     }
                 }
 
+                // ── Photo ─────────────────────────────────────────
+                Section(header: Text("Photo (Optional)")) {
+                    PhotoPickerView(
+                        selectedImage: $selectedPhoto,
+                        existingPath: savedPhotoPath
+                    ) { path in
+                        savedPhotoPath = path
+                    } onPhotoRemoved: {
+                        savedPhotoPath = nil
+                    }
+                }
+
                 // ── Currency ──────────────────────────────────────
                 Section(header: Text("Currency")) {
                 Picker("Currency", selection: $currencySymbol) {
@@ -81,7 +95,13 @@ struct AddClientView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        // Don't leave a photo file behind for a client that was never saved.
+                        if let path = savedPhotoPath {
+                            PhotoService.shared.deletePhoto(relativePath: path)
+                        }
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
@@ -139,6 +159,7 @@ struct AddClientView: View {
         client.notes        = notes.trimmingCharacters(in: .whitespaces)
         client.currencySymbol = currencySymbol.isEmpty ? "$" : currencySymbol
         client.isArchived   = false
+        client.photoPath    = savedPhotoPath
 
         guard let saved = MLDatabaseBridge.insertClient(client) else {
             errorMessage = MLDatabaseBridge.lastError()

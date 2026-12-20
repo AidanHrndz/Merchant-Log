@@ -22,11 +22,15 @@ struct ClientListView: View {
     @StateObject private var vm = ClientListVM()
     @State private var showAddClient  = false
     @State private var quickAddClient: MLClientObject? = nil
+    @State private var clientToDelete: MLClientObject? = nil
+    @State private var showDeleteConfirm = false
 
     var body: some View {
         NavigationView {
             Group {
-                if vm.clients.isEmpty {
+                // "No clients yet" only when there truly are none. If a search or city
+                // filter matches nothing, keep the filter bar on screen so it can be cleared.
+                if vm.clients.isEmpty && vm.searchName.isEmpty && vm.searchCity.isEmpty {
                     emptyState
                 } else {
                     clientList
@@ -57,6 +61,15 @@ struct ClientListView: View {
             }
             .sheet(item: $quickAddClient) { client in
                 QuickAddView(client: client) { vm.load() }
+            }
+            .alert("Delete Client?", isPresented: $showDeleteConfirm) {
+                Button("Delete", role: .destructive) {
+                    if let client = clientToDelete { vm.delete(client) }
+                    clientToDelete = nil
+                }
+                Button("Cancel", role: .cancel) { clientToDelete = nil }
+            } message: {
+                Text("This permanently deletes \(clientToDelete?.name ?? "this client") and all of their transactions, payments and photos. This cannot be undone. To keep the records, archive the client instead.")
             }
         }
     }
@@ -114,6 +127,9 @@ struct ClientListView: View {
             .padding(.vertical, 10)
             .background(Color(.secondarySystemBackground))
 
+            if vm.clients.isEmpty {
+                noMatches
+            } else {
             List {
                 ForEach(vm.clients, id: \.clientId) { client in
                     HStack(spacing: 0) {
@@ -135,7 +151,8 @@ struct ClientListView: View {
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
-                            vm.delete(client)
+                            clientToDelete    = client
+                            showDeleteConfirm = true
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -149,21 +166,38 @@ struct ClientListView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            }
         }
+    }
+
+    // Shown when a name search or city filter matches no one.
+    private var noMatches: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 44))
+                .foregroundColor(.secondary)
+            Text("No matching clients")
+                .font(.title3)
+                .fontWeight(.medium)
+            Button("Clear filters") {
+                vm.searchName = ""
+                vm.searchCity = ""
+                vm.load()
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // ── Single row ────────────────────────────────────────────────────────────
 
     private func clientRow(_ client: MLClientObject) -> some View {
         HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(debtAgeColor(client.debtAge).opacity(0.15))
-                Text(initials(client.name))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(debtAgeColor(client.debtAge))
-            }
-            .frame(width: 46, height: 46)
+            ClientAvatar(name: client.name,
+                         photoPath: client.photoPath,
+                         tint: debtAgeColor(client.debtAge),
+                         size: 46)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(client.name)

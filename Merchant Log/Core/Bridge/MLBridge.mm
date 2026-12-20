@@ -87,6 +87,7 @@ static MLPaymentObject *toObjC(const ML::Payment &p) {
     o.note          = @(p.note.c_str());
     o.photoPath     = (p.photoPath && !p.photoPath->empty()) ? @(p.photoPath->c_str()) : nil;
     o.paidAt        = p.paidAt;
+    o.isAdjustment  = p.isAdjustment;
     return o;
 }
 
@@ -99,6 +100,7 @@ static ML::Payment fromObjC(MLPaymentObject *o) {
     p.note          = o.note.UTF8String;
     if (o.photoPath) p.photoPath = o.photoPath.UTF8String;
     p.paidAt        = o.paidAt;
+    p.isAdjustment  = o.isAdjustment;
     return p;
 }
 
@@ -133,6 +135,9 @@ static ML::Category fromObjC(MLCategoryObject *o) {
 @implementation MLCategoryObject
 @end
 
+@implementation MLCurrencyTotalObject
+@end
+
 @implementation MLAnalyticsObject
 @end
 
@@ -148,6 +153,15 @@ static ML::Category fromObjC(MLCategoryObject *o) {
         NSLog(@"[MLBridge] Failed to open: %s", e.what());
         return NO;
     }
+}
+
++ (void)closeDatabase {
+    gDB.reset();
+}
+
++ (BOOL)backupDatabaseToPath:(NSString *)path {
+    if (!gDB) return NO;
+    return gDB->backupTo(path.UTF8String);
 }
 
 + (NSString *)lastError {
@@ -317,6 +331,20 @@ static ML::Category fromObjC(MLCategoryObject *o) {
     o.collectedThisMonth = gDB->totalCollectedThisMonth();
     o.overdueCount       = gDB->countOverdueAccounts();
     return o;
+}
+
++ (NSArray<MLCurrencyTotalObject *> *)fetchCurrencyTotals {
+    if (!gDB) return @[];
+    auto totals = gDB->analyticsByCurrency();
+    NSMutableArray *result = [NSMutableArray arrayWithCapacity:totals.size()];
+    for (const auto &t : totals) {
+        MLCurrencyTotalObject *o = [MLCurrencyTotalObject new];
+        o.symbol             = @(t.symbol.c_str());
+        o.outstanding        = t.outstanding;
+        o.collectedThisMonth = t.collectedThisMonth;
+        [result addObject:o];
+    }
+    return result;
 }
 
 @end

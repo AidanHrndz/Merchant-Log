@@ -55,13 +55,15 @@ struct MerchantLogApp: App {
 
     init() {
         openDatabase()
-        NotificationService.shared.requestPermission()
+        // Notification permission is now requested the first time a due date is set
+        // (see NotificationService.scheduleDueDateReminder), not at launch.
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-            //AuthGateView()
+            AuthGateView {
+                ContentView()
+            }
         }
     }
 

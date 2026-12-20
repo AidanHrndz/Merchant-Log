@@ -10,6 +10,9 @@
 #include <chrono>
 #include <stdexcept>
 #include <ctime>
+#include <map>
+#include <cstdio>
+#include <algorithm>
 
 namespace ML {
 
@@ -44,7 +47,7 @@ bool Database::openOrCreate(const std::string& path) {
     if (rc != SQLITE_OK) { error_ = sqlite3_errmsg(db_); return false; }
     exec("PRAGMA journal_mode=WAL;");
     exec("PRAGMA foreign_keys=ON;");
-    return applySchema();
+    return applySchema() && migrateIfNeeded();
 }
 
 bool Database::applySchema() {
@@ -61,6 +64,52 @@ bool Database::applySchema() {
     } else {
         rollback();
     }
+    return ok;
+}
+
+bool Database::columnExists(const std::string& table, const std::string& column) {
+    sqlite3_stmt* stmt = nullptr;
+    std::string sql = "PRAGMA table_info(" + table + ");";
+    if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) return false;
+    bool found = false;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        auto* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+        if (name && column == name) { found = true; break; }
+    }
+    sqlite3_finalize(stmt);
+    return found;
+}
+
+// Upgrades databases created by older builds. Safe to run on every launch.
+//   v1 -> v2: payments.is_adjustment (separates balance corrections from real payments)
+bool Database::migrateIfNeeded() {
+    int version = 1;
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_, "SELECT value FROM meta WHERE key='schema_version';",
+                               -1, &stmt, nullptr) == SQLITE_OK) {
+            if (sqlite3_step(stmt) == SQLITE_ROW) {
+                auto* v = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+                if (v) version = std::atoi(v);
+            }
+        }
+        sqlite3_finalize(stmt);
+    }
+    if (version >= kCurrentSchemaVersion) return true;
+
+    beginTransaction();
+    bool ok = true;
+    if (version < 2 && !columnExists("payments", "is_adjustment")) {
+        ok = exec("ALTER TABLE payments ADD COLUMN is_adjustment INTEGER NOT NULL DEFAULT 0;")
+          // Best-effort backfill of corrections made by the old Edit Balance screen:
+          // it stored them as payments, negative ones for "add to balance" and
+          // "Balance correction" as the default note.
+          && exec("UPDATE payments SET is_adjustment=1 "
+                  "WHERE amount < 0 OR note = 'Balance correction';");
+    }
+    ok = ok && exec("INSERT OR REPLACE INTO meta(key,value) VALUES('schema_version','"
+                    + std::to_string(kCurrentSchemaVersion) + "');");
+    if (ok) commit(); else rollback();
     return ok;
 }
 
@@ -260,44 +309,82 @@ Client Database::fetchClient(int64_t clientId) {
     return c;
 }
 
+// Walks one client's ledger and works out what is actually still unpaid.
+//
+// Payments are not tied to a specific transaction in the UI, so they are applied
+// to the OLDEST transactions first (FIFO), which is how a merchant thinks about
+// it: "the oldest debt gets paid first". The first transaction the money does not
+// fully cover is the oldest unpaid one, and its date drives the debt-age colour.
+// A client with no balance has nothing unpaid, so they are never flagged.
+Database::Aging Database::computeAging(int64_t clientId, int64_t now) {
+    constexpr double kEps = 0.005;   // half a cent
+    Aging a;
+
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT COALESCE(SUM(amount),0) FROM payments WHERE client_id=?;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(stmt, 1, clientId);
+            if (sqlite3_step(stmt) == SQLITE_ROW) a.totalPaid = sqlite3_column_double(stmt, 0);
+        }
+        sqlite3_finalize(stmt);
+    }
+
+    double remaining = std::max(0.0, a.totalPaid);   // credit left to apply
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT price*quantity, delivered_at, due_date FROM transactions "
+                "WHERE client_id=? ORDER BY delivered_at ASC, id ASC;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(stmt, 1, clientId);
+            while (sqlite3_step(stmt) == SQLITE_ROW) {
+                double  value     = sqlite3_column_double(stmt, 0);
+                int64_t delivered = sqlite3_column_int64(stmt, 1);
+                bool    hasDue    = sqlite3_column_type(stmt, 2) != SQLITE_NULL;
+                int64_t due       = hasDue ? sqlite3_column_int64(stmt, 2) : 0;
+                a.totalOwed += value;
+
+                if (remaining + kEps >= value) {      // fully covered
+                    remaining = std::max(0.0, remaining - value);
+                    continue;
+                }
+                // Not fully covered: partly paid at best.
+                if (a.oldestUnpaidAt == 0) a.oldestUnpaidAt = delivered;
+                if (hasDue && due < now)   a.hasPastDueUnpaid = true;
+                remaining = 0.0;                      // credit is used up
+            }
+        }
+        sqlite3_finalize(stmt);
+    }
+
+    if (a.balance() <= kEps) {                        // settled or overpaid
+        a.oldestUnpaidAt   = 0;
+        a.hasPastDueUnpaid = false;
+    } else if (a.oldestUnpaidAt == 0) {
+        // Owes money with no transaction behind it (only manual "add to balance"
+        // corrections). Age it from the earliest such correction.
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT MIN(paid_at) FROM payments WHERE client_id=? AND amount<0;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(stmt, 1, clientId);
+            if (sqlite3_step(stmt) == SQLITE_ROW) a.oldestUnpaidAt = sqlite3_column_int64(stmt, 0);
+        }
+        sqlite3_finalize(stmt);
+    }
+    return a;
+}
+
 void Database::populateBalances(std::vector<Client>& clients) {
     int64_t now = nowUnix();
     for (auto& c : clients) {
-        {
-            const char* sql =
-                "SELECT COALESCE(SUM(price*quantity),0) FROM transactions WHERE client_id=?;";
-            sqlite3_stmt* stmt = nullptr;
-            sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-            sqlite3_bind_int64(stmt, 1, c.id);
-            if (sqlite3_step(stmt) == SQLITE_ROW)
-                c.totalOwed = sqlite3_column_double(stmt, 0);
-            sqlite3_finalize(stmt);
-        }
-        {
-            const char* sql =
-                "SELECT COALESCE(SUM(amount),0) FROM payments WHERE client_id=?;";
-            sqlite3_stmt* stmt = nullptr;
-            sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-            sqlite3_bind_int64(stmt, 1, c.id);
-            if (sqlite3_step(stmt) == SQLITE_ROW)
-                c.totalPaid = sqlite3_column_double(stmt, 0);
-            sqlite3_finalize(stmt);
-        }
-        {
-            const char* sql =
-                "SELECT MIN(delivered_at) FROM transactions WHERE client_id=? "
-                "AND (price*quantity) > ("
-                "    SELECT COALESCE(SUM(p.amount),0) FROM payments p "
-                "    WHERE p.transaction_id=transactions.id"
-                ");";
-            sqlite3_stmt* stmt = nullptr;
-            sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-            sqlite3_bind_int64(stmt, 1, c.id);
-            if (sqlite3_step(stmt) == SQLITE_ROW)
-                c.oldestUnpaidAt = sqlite3_column_int64(stmt, 0);
-            sqlite3_finalize(stmt);
-        }
-        c.debtAge = computeDebtAge(c.oldestUnpaidAt, now);
+        Aging a = computeAging(c.id, now);
+        c.totalOwed      = a.totalOwed;
+        c.totalPaid      = a.totalPaid;
+        c.oldestUnpaidAt = a.oldestUnpaidAt;
+        c.debtAge        = computeDebtAge(a.oldestUnpaidAt, now);
     }
 }
 
@@ -450,8 +537,8 @@ std::vector<Transaction> Database::fetchOverdueTransactions() {
 bool Database::insertPayment(Payment& payment) {
     if (payment.paidAt == 0) payment.paidAt = nowUnix();
     const char* sql =
-        "INSERT INTO payments(client_id,transaction_id,amount,note,photo_path,paid_at) "
-        "VALUES(?,?,?,?,?,?);";
+        "INSERT INTO payments(client_id,transaction_id,amount,note,photo_path,paid_at,"
+        "is_adjustment) VALUES(?,?,?,?,?,?,?);";
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
         error_ = sqlite3_errmsg(db_); return false;
@@ -466,6 +553,7 @@ bool Database::insertPayment(Payment& payment) {
         ? sqlite3_bind_text(stmt, 5, payment.photoPath->c_str(), -1, SQLITE_TRANSIENT)
         : sqlite3_bind_null(stmt, 5);
     sqlite3_bind_int64(stmt,  6, payment.paidAt);
+    sqlite3_bind_int(stmt,    7, payment.isAdjustment ? 1 : 0);
 
     bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
     if (ok) payment.id = sqlite3_last_insert_rowid(db_);
@@ -486,7 +574,7 @@ bool Database::deletePayment(int64_t paymentId) {
 
 std::vector<Payment> Database::fetchPayments(int64_t clientId) {
     const char* sql =
-        "SELECT id,client_id,transaction_id,amount,note,photo_path,paid_at "
+        "SELECT id,client_id,transaction_id,amount,note,photo_path,paid_at,is_adjustment "
         "FROM payments WHERE client_id=? ORDER BY paid_at DESC;";
     sqlite3_stmt* stmt = nullptr;
     sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
@@ -509,6 +597,7 @@ std::vector<Payment> Database::fetchPayments(int64_t clientId) {
             if (!ph.empty()) p.photoPath = ph;
         }
         p.paidAt = sqlite3_column_int64(stmt, 6);
+        p.isAdjustment = sqlite3_column_int(stmt, 7) != 0;
         results.push_back(p);
     }
     sqlite3_finalize(stmt);
@@ -575,52 +664,106 @@ std::vector<Category> Database::fetchAllCategories() {
 
 // ── Analytics ─────────────────────────────────────────────────────────────────
 
+bool Database::backupTo(const std::string& path) {
+    std::remove(path.c_str());                       // VACUUM INTO needs a fresh file
+    std::string quoted;
+    for (char c : path) { if (c == '\'') quoted += "''"; else quoted += c; }
+    return exec("VACUUM INTO '" + quoted + "';");
+}
+
+std::vector<CurrencyTotal> Database::analyticsByCurrency() {
+    constexpr double kEps = 0.005;
+    int64_t now = nowUnix();
+    std::map<std::string, CurrencyTotal> bySymbol;
+    auto slot = [&](const std::string& sym) -> CurrencyTotal& {
+        CurrencyTotal& t = bySymbol[sym];
+        t.symbol = sym;
+        return t;
+    };
+
+    // Outstanding: active clients only, positive balances only (an overpaid
+    // client's credit is not money the merchant is owed).
+    struct Row { int64_t id; std::string sym; };
+    std::vector<Row> active;
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT id, currency_symbol FROM clients WHERE is_archived=0;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            while (sqlite3_step(stmt) == SQLITE_ROW) {
+                auto* t = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+                active.push_back({ sqlite3_column_int64(stmt, 0), t ? t : "$" });
+            }
+        }
+        sqlite3_finalize(stmt);
+    }
+    for (const auto& r : active) {
+        double bal = computeAging(r.id, now).balance();
+        if (bal > kEps) slot(r.sym).outstanding += bal;
+    }
+
+    // Collected this month: real payments only, any client (cash is cash even if
+    // the client has since been archived).
+    std::time_t tnow = std::time(nullptr);
+    std::tm t = *std::localtime(&tnow);
+    t.tm_mday = 1; t.tm_hour = 0; t.tm_min = 0; t.tm_sec = 0;
+    int64_t monthStart = static_cast<int64_t>(std::mktime(&t));
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT c.currency_symbol, COALESCE(SUM(p.amount),0) "
+                "FROM payments p JOIN clients c ON c.id = p.client_id "
+                "WHERE p.paid_at >= ? AND p.is_adjustment = 0 AND p.amount > 0 "
+                "GROUP BY c.currency_symbol;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(stmt, 1, monthStart);
+            while (sqlite3_step(stmt) == SQLITE_ROW) {
+                auto* sym = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+                slot(sym ? sym : "$").collectedThisMonth = sqlite3_column_double(stmt, 1);
+            }
+        }
+        sqlite3_finalize(stmt);
+    }
+
+    std::vector<CurrencyTotal> out;
+    for (auto& kv : bySymbol) out.push_back(kv.second);
+    std::sort(out.begin(), out.end(), [](const CurrencyTotal& a, const CurrencyTotal& b) {
+        if (a.outstanding != b.outstanding) return a.outstanding > b.outstanding;
+        return a.symbol < b.symbol;
+    });
+    return out;
+}
+
 double Database::totalOutstandingAllClients() {
-    const char* sql =
-        "SELECT "
-        "(SELECT COALESCE(SUM(price*quantity),0) FROM transactions) - "
-        "(SELECT COALESCE(SUM(amount),0) FROM payments);";
-    sqlite3_stmt* stmt = nullptr;
-    sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-    double result = 0.0;
-    if (sqlite3_step(stmt) == SQLITE_ROW)
-        result = sqlite3_column_double(stmt, 0);
-    sqlite3_finalize(stmt);
-    return result;
+    double sum = 0.0;
+    for (const auto& t : analyticsByCurrency()) sum += t.outstanding;
+    return sum;
 }
 
 double Database::totalCollectedThisMonth() {
-    std::time_t now = std::time(nullptr);
-    std::tm* t = std::localtime(&now);
-    t->tm_mday = 1;
-    t->tm_hour = 0; t->tm_min = 0; t->tm_sec = 0;
-    int64_t monthStart = static_cast<int64_t>(std::mktime(t));
-
-    const char* sql =
-        "SELECT COALESCE(SUM(amount),0) FROM payments WHERE paid_at >= ?;";
-    sqlite3_stmt* stmt = nullptr;
-    sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-    sqlite3_bind_int64(stmt, 1, monthStart);
-    double result = 0.0;
-    if (sqlite3_step(stmt) == SQLITE_ROW)
-        result = sqlite3_column_double(stmt, 0);
-    sqlite3_finalize(stmt);
-    return result;
+    double sum = 0.0;
+    for (const auto& t : analyticsByCurrency()) sum += t.collectedThisMonth;
+    return sum;
 }
 
 int Database::countOverdueAccounts() {
+    constexpr double kEps = 0.005;
     int64_t now = nowUnix();
-    const char* sql =
-        "SELECT COUNT(DISTINCT client_id) FROM transactions "
-        "WHERE due_date IS NOT NULL AND due_date < ?;";
-    sqlite3_stmt* stmt = nullptr;
-    sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-    sqlite3_bind_int64(stmt, 1, now);
-    int result = 0;
-    if (sqlite3_step(stmt) == SQLITE_ROW)
-        result = sqlite3_column_int(stmt, 0);
-    sqlite3_finalize(stmt);
-    return result;
+    std::vector<int64_t> ids;
+    {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_, "SELECT id FROM clients WHERE is_archived=0;",
+                               -1, &stmt, nullptr) == SQLITE_OK) {
+            while (sqlite3_step(stmt) == SQLITE_ROW) ids.push_back(sqlite3_column_int64(stmt, 0));
+        }
+        sqlite3_finalize(stmt);
+    }
+    int count = 0;
+    for (int64_t id : ids) {
+        Aging a = computeAging(id, now);
+        if (a.balance() > kEps && a.hasPastDueUnpaid) ++count;
+    }
+    return count;
 }
 
 } // namespace ML

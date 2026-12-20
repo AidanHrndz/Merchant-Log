@@ -1,12 +1,42 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ now has a balance of %@0.00." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ahora tiene un saldo de %@0.00."
+          }
+        }
+      }
+    },
+    "%@ owes %@ for %@" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ debe %@ por %@"
+          }
+        }
+      }
+    },
     "%@%.2f" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@%2$.2f"
+          }
+        }
+      }
+    },
+    "%@%@%.2f" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@%3$.2f"
           }
         }
       }
@@ -27,12 +57,12 @@
         }
       }
     },
-    "+%@%.2f" : {
+    "%lld transactions" : {
       "localizations" : {
-        "en" : {
+        "es-419" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "+%1$@%2$.2f"
+            "state" : "translated",
+            "value" : "%lld transacciones"
           }
         }
       }
@@ -57,6 +87,16 @@
         }
       }
     },
+    "1 transaction" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 transacción"
+          }
+        }
+      }
+    },
     "30+ days" : {
       "localizations" : {
         "es-419" : {
@@ -73,6 +113,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más de 60 días"
+          }
+        }
+      }
+    },
+    "A backup is a folder with all your clients, payments and photos. Save it to the Files app or iCloud Drive to keep your records safe if this phone is lost or reset." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una copia de seguridad es una carpeta con todos sus clientes, pagos y fotos. Guárdela en la app Archivos o en iCloud Drive para conservar sus registros si pierde o restablece este teléfono."
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de"
           }
         }
       }
@@ -118,6 +178,7 @@
       }
     },
     "Add Photo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -177,6 +238,16 @@
         }
       }
     },
+    "All" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos"
+          }
+        }
+      }
+    },
     "Archive" : {
       "localizations" : {
         "es-419" : {
@@ -207,6 +278,56 @@
         }
       }
     },
+    "Asks for Face ID or your passcode every time the app opens." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide Face ID o su código cada vez que se abre la app."
+          }
+        }
+      }
+    },
+    "Back Up to Files…" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar copia en Archivos…"
+          }
+        }
+      }
+    },
+    "Backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia de seguridad"
+          }
+        }
+      }
+    },
+    "Backup failed" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló la copia"
+          }
+        }
+      }
+    },
+    "Backup saved" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia guardada"
+          }
+        }
+      }
+    },
     "Balance: %@%.2f" : {
       "localizations" : {
         "en" : {
@@ -233,6 +354,16 @@
         }
       }
     },
+    "Categories" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categorías"
+          }
+        }
+      }
+    },
     "Category" : {
       "localizations" : {
         "es-419" : {
@@ -253,12 +384,32 @@
         }
       }
     },
+    "Choose Photo" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir foto"
+          }
+        }
+      }
+    },
     "City" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ciudad"
+          }
+        }
+      }
+    },
+    "Clear filters" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar filtros"
           }
         }
       }
@@ -283,12 +434,32 @@
         }
       }
     },
+    "Collected This Month" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cobrado este mes"
+          }
+        }
+      }
+    },
     "Could not save" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo guardar"
+          }
+        }
+      }
+    },
+    "Create one when you add a transaction" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cree una al agregar una transacción"
           }
         }
       }
@@ -353,6 +524,46 @@
         }
       }
     },
+    "Delete Category?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar categoría?"
+          }
+        }
+      }
+    },
+    "Delete Client?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar cliente?"
+          }
+        }
+      }
+    },
+    "Delete Payment?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar pago?"
+          }
+        }
+      }
+    },
+    "Delete Transaction?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar transacción?"
+          }
+        }
+      }
+    },
     "Description" : {
       "localizations" : {
         "es-419" : {
@@ -384,6 +595,7 @@
       }
     },
     "e.g. Delivered to store" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -473,6 +685,16 @@
         }
       }
     },
+    "Everything currently in the app will be replaced by the backup. A safety copy of the current data is kept on this phone." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo que hay ahora en la app será reemplazado por la copia. Se conserva una copia de seguridad de los datos actuales en este teléfono."
+          }
+        }
+      }
+    },
     "Export CSV" : {
       "localizations" : {
         "es-419" : {
@@ -489,6 +711,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtrar por ciudad"
+          }
+        }
+      }
+    },
+    "Hi %@, this is a friendly reminder that you have an outstanding balance of %@. Please make a payment at your earliest convenience. Thank you!" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola %@, le recordamos que tiene un saldo pendiente de %@. Por favor realice un pago a la brevedad posible. ¡Gracias!"
           }
         }
       }
@@ -522,6 +754,29 @@
           }
         }
       }
+    },
+    "Keep that folder somewhere safe." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarde esa carpeta en un lugar seguro."
+          }
+        }
+      }
+    },
+    "Locked" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueado"
+          }
+        }
+      }
+    },
+    "Merchant Log" : {
+
     },
     "Move %@ back to your active client list?" : {
       "localizations" : {
@@ -603,12 +858,32 @@
         }
       }
     },
+    "No matching clients" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay clientes que coincidan"
+          }
+        }
+      }
+    },
     "No outstanding balances" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay saldos pendientes"
+          }
+        }
+      }
+    },
+    "No transactions in this category" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay transacciones en esta categoría"
           }
         }
       }
@@ -693,6 +968,16 @@
         }
       }
     },
+    "Overdue Accounts" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentas vencidas"
+          }
+        }
+      }
+    },
     "Overpayment" : {
       "localizations" : {
         "es-419" : {
@@ -703,12 +988,52 @@
         }
       }
     },
+    "Paid in Full" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagado por completo"
+          }
+        }
+      }
+    },
+    "Payment" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pago"
+          }
+        }
+      }
+    },
     "Payment Amount" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monto del pago"
+          }
+        }
+      }
+    },
+    "Payment due today" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El pago vence hoy"
+          }
+        }
+      }
+    },
+    "Payment due tomorrow" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El pago vence mañana"
           }
         }
       }
@@ -749,6 +1074,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto (opcional)"
+          }
+        }
+      }
+    },
+    "Photo not found" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto no encontrada"
           }
         }
       }
@@ -813,6 +1148,46 @@
         }
       }
     },
+    "Rename" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrar"
+          }
+        }
+      }
+    },
+    "Rename Category" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrar categoría"
+          }
+        }
+      }
+    },
+    "Replace all data?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reemplazar todos los datos?"
+          }
+        }
+      }
+    },
+    "Require Face ID / passcode" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requerir Face ID / código"
+          }
+        }
+      }
+    },
     "Required" : {
       "localizations" : {
         "es-419" : {
@@ -839,6 +1214,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurar cliente"
+          }
+        }
+      }
+    },
+    "Restore complete" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restauración completa"
+          }
+        }
+      }
+    },
+    "Restore failed" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló la restauración"
+          }
+        }
+      }
+    },
+    "Restore from Backup…" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar desde copia…"
           }
         }
       }
@@ -886,6 +1291,16 @@
     "Search transactions" : {
 
     },
+    "Security" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguridad"
+          }
+        }
+      }
+    },
     "Send SMS Reminder" : {
       "localizations" : {
         "es-419" : {
@@ -902,6 +1317,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer una fecha de vencimiento"
+          }
+        }
+      }
+    },
+    "Set a passcode first" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero configure un código"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
           }
         }
       }
@@ -936,12 +1371,92 @@
         }
       }
     },
+    "Take Photo" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomar foto"
+          }
+        }
+      }
+    },
     "Tap + to add your first client" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toque + para agregar su primer cliente."
+          }
+        }
+      }
+    },
+    "Tap a row to delete" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque una fila para eliminar"
+          }
+        }
+      }
+    },
+    "Tap a row to edit or delete" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque una fila para editar o eliminar"
+          }
+        }
+      }
+    },
+    "That folder does not contain a Merchant Log backup." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa carpeta no contiene una copia de Merchant Log."
+          }
+        }
+      }
+    },
+    "The backup could not be read. Your current data was kept." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la copia. Se conservaron sus datos actuales."
+          }
+        }
+      }
+    },
+    "The balance goes back up by this amount. It cannot be undone." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El saldo aumenta en este monto. No se puede deshacer."
+          }
+        }
+      }
+    },
+    "The database could not be copied: %@" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo copiar la base de datos: %@"
+          }
+        }
+      }
+    },
+    "This lowers what the client owes by this amount. It cannot be undone." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto reduce lo que debe el cliente en este monto. No se puede deshacer."
           }
         }
       }
@@ -962,12 +1477,42 @@
         }
       }
     },
+    "This permanently deletes %@ and all of their transactions, payments and photos. This cannot be undone." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto elimina permanentemente a %@ y todas sus transacciones, pagos y fotos. No se puede deshacer."
+          }
+        }
+      }
+    },
+    "This permanently deletes %@ and all of their transactions, payments and photos. This cannot be undone. To keep the records, archive the client instead." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto elimina permanentemente a %@ y todas sus transacciones, pagos y fotos. No se puede deshacer. Para conservar los registros, archive al cliente en su lugar."
+          }
+        }
+      }
+    },
     "Total" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total"
+          }
+        }
+      }
+    },
+    "Total Outstanding" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total pendiente"
           }
         }
       }
@@ -992,6 +1537,16 @@
         }
       }
     },
+    "Transaction" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transacción"
+          }
+        }
+      }
+    },
     "Transactions" : {
       "localizations" : {
         "es-419" : {
@@ -1002,12 +1557,72 @@
         }
       }
     },
+    "Transactions in this category are kept, but become uncategorized." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las transacciones de esta categoría se conservan, pero quedan sin categoría."
+          }
+        }
+      }
+    },
+    "Turn on a passcode in the iPhone Settings app, then try again." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active un código en la app Ajustes del iPhone e inténtelo de nuevo."
+          }
+        }
+      }
+    },
     "Type" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear"
+          }
+        }
+      }
+    },
+    "Unlock Merchant Log" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear Merchant Log"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión"
+          }
+        }
+      }
+    },
+    "Your clients, payments and photos are back." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus clientes, pagos y fotos han sido restaurados."
           }
         }
       }

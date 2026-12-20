@@ -18,6 +18,9 @@ struct EditClientView: View {
     @State private var phone:          String = ""
     @State private var notes:          String = ""
     @State private var currencySymbol: String = ""
+    @State private var selectedPhoto:  UIImage? = nil
+    @State private var savedPhotoPath: String?  = nil
+    @State private var originalPhotoPath: String? = nil
     @State private var showError:      Bool   = false
     @State private var errorMessage:   String = ""
 
@@ -55,6 +58,20 @@ struct EditClientView: View {
                             .keyboardType(.phonePad)
                     }
                 }
+                Section(header: Text("Photo (Optional)")) {
+                    // deleteFileOnRemove is false so Cancel keeps the old photo;
+                    // the old file is deleted only when Save succeeds.
+                    PhotoPickerView(
+                        selectedImage: $selectedPhoto,
+                        existingPath: savedPhotoPath,
+                        deleteFileOnRemove: false
+                    ) { path in
+                        savedPhotoPath = path
+                    } onPhotoRemoved: {
+                        savedPhotoPath = nil
+                    }
+                }
+
                 Section(header: Text("Currency")) {
                     Picker("Currency", selection: $currencySymbol) {
                         ForEach(Currency.all, id: \.symbol) { currency in
@@ -81,7 +98,13 @@ struct EditClientView: View {
             .onAppear { populateFields() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        // Discard a replacement photo that was picked but never saved.
+                        if let path = savedPhotoPath, path != originalPhotoPath {
+                            PhotoService.shared.deletePhoto(relativePath: path)
+                        }
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
@@ -137,6 +160,11 @@ struct EditClientView: View {
         phone          = client.phone
         notes          = client.notes
         currencySymbol = client.currencySymbol
+        originalPhotoPath = client.photoPath
+        savedPhotoPath    = client.photoPath
+        if let path = client.photoPath, !path.isEmpty {
+            selectedPhoto = PhotoService.shared.loadPhoto(relativePath: path)
+        }
     }
 
     private func save() {
@@ -146,11 +174,17 @@ struct EditClientView: View {
         client.phone          = phone.trimmingCharacters(in: .whitespaces)
         client.notes          = notes.trimmingCharacters(in: .whitespaces)
         client.currencySymbol = currencySymbol.isEmpty ? "$" : currencySymbol
+        client.photoPath      = savedPhotoPath
 
         guard MLDatabaseBridge.updateClient(client) else {
             errorMessage = MLDatabaseBridge.lastError()
             showError    = true
             return
+        }
+
+        // Saved: the previous photo file (if it was replaced or removed) is now unused.
+        if let old = originalPhotoPath, !old.isEmpty, old != savedPhotoPath {
+            PhotoService.shared.deletePhoto(relativePath: old)
         }
 
         onSave()

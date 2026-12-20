@@ -57,12 +57,20 @@ typedef NS_ENUM(NSInteger, MLDebtAge) {
 @property (nonatomic, copy) NSString *note;
 @property (nonatomic, copy, nullable) NSString *photoPath;
 @property (nonatomic) int64_t      paidAt;
+@property (nonatomic) BOOL         isAdjustment; // manual balance correction, not money received
 @end
 
 @interface MLCategoryObject : NSObject
 @property (nonatomic) int64_t      categoryId;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *colorHex;
+@end
+
+//Totals for one currency symbol (a merchant may serve clients in several currencies)
+@interface MLCurrencyTotalObject : NSObject
+@property (nonatomic, copy) NSString *symbol;
+@property (nonatomic) double outstanding;        // active clients, positive balances only
+@property (nonatomic) double collectedThisMonth; // real payments only, corrections excluded
 @end
 
 //Analytics snapshot
@@ -78,6 +86,13 @@ typedef NS_ENUM(NSInteger, MLDebtAge) {
 //Call once on app launch with the path to your SQLite file.
 //Returns YES on success.
 + (BOOL)openDatabaseAtPath:(NSString *)path; //+ means class(static)method(ex. static bool open.., static func open..)
+
+//Closes the database (used before restoring a backup). All other calls then
+//return nil/NO/[] until openDatabaseAtPath: succeeds again.
++ (void)closeDatabase;
+
+//Writes a full, consistent copy of the database to `path`. Returns YES on success.
++ (BOOL)backupDatabaseToPath:(NSString *)path;
 
 //Returns the last error string if any operation fails.
 + (NSString *)lastError;
@@ -116,6 +131,7 @@ typedef NS_ENUM(NSInteger, MLDebtAge) {
 
 //Analytics
 + (MLAnalyticsObject *)fetchAnalytics;
++ (NSArray<MLCurrencyTotalObject *> *)fetchCurrencyTotals;
 
 @end
 

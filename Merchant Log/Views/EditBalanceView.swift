@@ -105,6 +105,7 @@ struct EditBalanceView: View {
         payment.clientId = client.clientId
         payment.note     = note.trimmingCharacters(in: .whitespaces)
         payment.paidAt   = Int64(Date().timeIntervalSince1970)
+        payment.isAdjustment = true   // a correction, not money received
 
         // Subtracting means adding to what they owe (negative payment)
         // Adding means reducing what they owe (positive payment)

@@ -11,6 +11,8 @@ struct ArchiveView: View {
     @StateObject private var vm = ClientListVM()
     @State private var showingRestoreAlert = false
     @State private var clientToRestore: MLClientObject?
+    @State private var clientToDelete: MLClientObject?
+    @State private var showDeleteConfirm = false
 
     var body: some View {
         Group {
@@ -23,6 +25,15 @@ struct ArchiveView: View {
         .navigationTitle("Archived Clients")
         .navigationBarTitleDisplayMode(.large)
         .onAppear { loadArchived() }
+        .alert("Delete Client?", isPresented: $showDeleteConfirm) {
+            Button("Delete", role: .destructive) {
+                if let client = clientToDelete { deleteArchived(client) }
+                clientToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { clientToDelete = nil }
+        } message: {
+            Text("This permanently deletes \(clientToDelete?.name ?? "this client") and all of their transactions, payments and photos. This cannot be undone.")
+        }
         .alert("Restore Client", isPresented: $showingRestoreAlert) {
             Button("Restore") {
                 if let client = clientToRestore {
@@ -73,7 +84,8 @@ struct ArchiveView: View {
                     }
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
-                            vm.delete(client)
+                            clientToDelete    = client
+                            showDeleteConfirm = true
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -86,14 +98,10 @@ struct ArchiveView: View {
     private func archivedRow(_ client: MLClientObject) -> some View {
         HStack(spacing: 14) {
             // Avatar
-            ZStack {
-                Circle()
-                    .fill(Color.secondary.opacity(0.15))
-                Text(initials(client.name))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.secondary)
-            }
-            .frame(width: 46, height: 46)
+            ClientAvatar(name: client.name,
+                         photoPath: client.photoPath,
+                         tint: .secondary,
+                         size: 46)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(client.name)
@@ -128,32 +136,21 @@ struct ArchiveView: View {
 
     // ── Actions ───────────────────────────────────────────────────────────────
 
-//    private func loadArchived() {
-//        let all = MLDatabaseBridge.fetchClients(
-//            withName: "",
-//            city: "",
-//            includeArchived: true
-//        )
-//
-//        vm.clients = all.filter { $0.isArchived }
-//    }
-//
-//    private func restore(_ client: MLClientObject) {
-//        // Call bridge directly — bypasses ClientListVM entirely
-//        let success = MLDatabaseBridge.archiveClient(client.clientId, archived: false)
-//        print("[Archive] clientId=\(client.clientId) isArchived=\(client.isArchived) success=\(success) error=\(MLDatabaseBridge.lastError())")
-//
-//        // Force UI refresh
-//        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-//            loadArchived()
-//        }
-//    }
     private func loadArchived() {
         vm.clients = MLDatabaseBridge.fetchClients(
             withName: "",
             city: "",
             includeArchived: true
         )
+    }
+
+    // Deletes an archived client for good. (ClientListVM.delete reloads the ACTIVE
+    // list, which would have replaced this screen's archived list with active clients.)
+    private func deleteArchived(_ client: MLClientObject) {
+        ClientCleanup.removeFilesAndReminders(forClientId: client.clientId,
+                                              profilePhotoPath: client.photoPath)
+        MLDatabaseBridge.deleteClient(client.clientId)
+        loadArchived()
     }
 
     private func restore(_ client: MLClientObject) {

@@ -18,6 +18,15 @@ struct ClientDetailView: View {
     @State private var shareItems:         [Any]                 = []
     @State private var showEditBalance: Bool = false
     @State private var showTransactionSearch: Bool = false
+    @State private var photoToView:        PhotoRef?             = nil
+    @State private var selectedTxn:        MLTransactionObject?  = nil
+    @State private var showTxnActions:     Bool                  = false
+    @State private var txnToDelete:        MLTransactionObject?  = nil
+    @State private var showTxnDeleteConfirm: Bool                = false
+    @State private var selectedPayment:    MLPaymentObject?      = nil
+    @State private var showPaymentActions: Bool                  = false
+    @State private var paymentToDelete:    MLPaymentObject?      = nil
+    @State private var showPaymentDeleteConfirm: Bool            = false
 
     init(client: MLClientObject) {
         _vm = StateObject(wrappedValue: ClientDetailVM(client: client))
@@ -124,12 +133,61 @@ struct ClientDetailView: View {
         .sheet(isPresented: $showEditBalance) {
             EditBalanceView(client: vm.client) { vm.load() }
         }
+        .fullScreenCover(item: $photoToView) { ref in
+            PhotoViewer(path: ref.path)
+        }
+        // Tap a transaction: Edit / Delete
+        .confirmationDialog("Transaction", isPresented: $showTxnActions,
+                            titleVisibility: .visible, presenting: selectedTxn) { txn in
+            Button("Edit") { transactionToEdit = txn }
+            Button("Delete", role: .destructive) {
+                txnToDelete = txn
+                showTxnDeleteConfirm = true
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { txn in
+            Text(txn.itemDescription)
+        }
+        .alert("Delete Transaction?", isPresented: $showTxnDeleteConfirm) {
+            Button("Delete", role: .destructive) {
+                if let txn = txnToDelete { vm.deleteTransaction(txn) }
+                txnToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { txnToDelete = nil }
+        } message: {
+            Text("This lowers what the client owes by this amount. It cannot be undone.")
+        }
+        // Tap a payment: Delete
+        .confirmationDialog("Payment", isPresented: $showPaymentActions,
+                            titleVisibility: .visible, presenting: selectedPayment) { pay in
+            Button("Delete", role: .destructive) {
+                paymentToDelete = pay
+                showPaymentDeleteConfirm = true
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Delete Payment?", isPresented: $showPaymentDeleteConfirm) {
+            Button("Delete", role: .destructive) {
+                if let pay = paymentToDelete { vm.deletePayment(pay) }
+                paymentToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { paymentToDelete = nil }
+        } message: {
+            Text("The balance goes back up by this amount. It cannot be undone.")
+        }
     }
 
     //Balance header 
 
     private var balanceHeader: some View {
         VStack(spacing: 8) {
+            ClientAvatar(name: vm.client.name, photoPath: vm.client.photoPath, tint: .green, size: 72)
+                .onTapGesture {
+                    if let path = vm.client.photoPath, !path.isEmpty {
+                        photoToView = PhotoRef(path: path)
+                    }
+                }
+                .padding(.bottom, 4)
             Text("Outstanding Balance")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
@@ -204,19 +262,37 @@ struct ClientDetailView: View {
                 .padding(.bottom, 4)
             }
 
+            // Category filter chips (only categories this client has sales in)
+            if !vm.usedCategories.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        categoryChip(label: Text("All"), id: 0)
+                        ForEach(vm.usedCategories, id: \.categoryId) { cat in
+                            categoryChip(label: Text(cat.name), id: cat.categoryId)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
+            }
+
             if vm.filteredTransactions.isEmpty {
                 emptyMessage(
-                    icon: vm.searchText.isEmpty ? "cart" : "magnifyingglass",
-                    title: vm.searchText.isEmpty ? "No transactions" : "No results",
-                    subtitle: vm.searchText.isEmpty
-                        ? "Tap the cart button to add one"
-                        : "Try a different search term"
+                    icon: vm.isFiltering ? "magnifyingglass" : "cart",
+                    title: vm.isFiltering ? "No results" : "No transactions",
+                    subtitle: vm.isFiltering
+                        ? "Try a different search term"
+                        : "Tap the cart button to add one"
                 )
             } else {
                 ForEach(vm.filteredTransactions, id: \.transactionId) { txn in
                     transactionRow(txn)
                     Divider().padding(.leading, 16)
                 }
+                Text("Tap a row to edit or delete")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.vertical, 10)
             }
         }
         .background(Color(.systemBackground))
@@ -256,6 +332,7 @@ struct ClientDetailView: View {
                         .scaledToFill()
                         .frame(width: 40, height: 40)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .onTapGesture { photoToView = PhotoRef(path: path) }
                 }
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("\(vm.client.currencySymbol)\(txn.totalValue, specifier: "%.2f")")
@@ -271,21 +348,30 @@ struct ClientDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .swipeActions(edge: .leading) {
-            Button {
-                transactionToEdit = txn
-            } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            .tint(.blue)
+        // swipeActions only work inside a List; these rows live in a ScrollView, so
+        // a tap opens an Edit / Delete menu instead.
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selectedTxn    = txn
+            showTxnActions = true
         }
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                vm.deleteTransaction(txn)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
+    }
+
+    private func categoryChip(label: Text, id: Int64) -> some View {
+        let selected = vm.categoryFilter == id
+        return Button {
+            vm.categoryFilter = id
+        } label: {
+            label
+                .font(.caption)
+                .fontWeight(.medium)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(selected ? Color.green : Color(.secondarySystemBackground))
+                .foregroundColor(selected ? .white : .primary)
+                .clipShape(Capsule())
         }
+        .buttonStyle(.plain)
     }
 
     //Payments tab
@@ -303,6 +389,10 @@ struct ClientDetailView: View {
                     paymentRow(pay)
                     Divider().padding(.leading, 16)
                 }
+                Text("Tap a row to delete")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.vertical, 10)
             }
         }
         .background(Color(.systemBackground))
@@ -312,17 +402,29 @@ struct ClientDetailView: View {
 
     private func paymentRow(_ pay: MLPaymentObject) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundColor(.green)
+            Image(systemName: pay.isAdjustment ? "slider.horizontal.3" : "checkmark.circle.fill")
+                .foregroundColor(pay.isAdjustment ? .orange : .green)
                 .font(.title3)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(pay.note.isEmpty ? "Payment received" : pay.note)
                     .font(.body)
                     .foregroundColor(pay.note.isEmpty ? .secondary : .primary)
-                Text(dateString(pay.paidAt))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 6) {
+                    Text(dateString(pay.paidAt))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    if pay.isAdjustment {
+                        Text("Adjustment")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.orange)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.orange.opacity(0.15))
+                            .clipShape(Capsule())
+                    }
+                }
             }
 
             Spacer()
@@ -335,20 +437,22 @@ struct ClientDetailView: View {
                         .scaledToFill()
                         .frame(width: 40, height: 40)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .onTapGesture { photoToView = PhotoRef(path: path) }
                 }
-                Text("+\(vm.client.currencySymbol)\(pay.amount, specifier: "%.2f")")
+                // Payments show "+" (money received). Adjustments show their effect on
+                // what the client owes: "−" lowers the balance, "+" raises it.
+                let sign = pay.isAdjustment ? (pay.amount >= 0 ? "−" : "+") : "+"
+                Text("\(sign)\(vm.client.currencySymbol)\(abs(pay.amount), specifier: "%.2f")")
                     .fontWeight(.semibold)
-                    .foregroundColor(.green)
+                    .foregroundColor(pay.isAdjustment ? .orange : .green)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                vm.deletePayment(pay)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selectedPayment    = pay
+            showPaymentActions = true
         }
     }
 

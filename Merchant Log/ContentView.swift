@@ -33,9 +33,19 @@ struct ContentView: View {
                     Label("Clients", systemImage: "person.2.fill")
                 }
 
+            CategoriesView()
+                .tabItem {
+                    Label("Categories", systemImage: "tag.fill")
+                }
+
             DashboardView()
                 .tabItem {
                     Label("Dashboard", systemImage: "chart.bar.fill")
+                }
+
+            SettingsView()
+                .tabItem {
+                    Label("Settings", systemImage: "gearshape.fill")
                 }
         }
         .accentColor(.green)

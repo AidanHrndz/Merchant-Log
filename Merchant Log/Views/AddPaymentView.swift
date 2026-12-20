@@ -17,6 +17,7 @@ struct AddPaymentView: View {
     @State private var showError: Bool      = false
     @State private var errorMessage: String = ""
     @State private var showOverpayAlert: Bool = false
+    @State private var showPaidInFullAlert: Bool = false
     @State private var selectedPhoto: UIImage? = nil
     @State private var savedPhotoPath: String? = nil
 
@@ -92,7 +93,13 @@ struct AddPaymentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        // A photo is stored the moment it is picked; don't leave it behind.
+                        if let path = savedPhotoPath {
+                            PhotoService.shared.deletePhoto(relativePath: path)
+                        }
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { checkAndSave() }
@@ -106,6 +113,14 @@ struct AddPaymentView: View {
             } message: {
                 Text("This payment exceeds the outstanding balance of \(client.currencySymbol)\(client.outstandingBalance, specifier: "%.2f"). Do you want to save it anyway?")
             }
+            .alert("Paid in Full", isPresented: $showPaidInFullAlert) {
+                Button("OK") {
+                    onSave()
+                    dismiss()
+                }
+            } message: {
+                Text("\(client.name) now has a balance of \(client.currencySymbol)0.00.")
+            }
             .alert("Could not save", isPresented: $showError) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -115,7 +130,8 @@ struct AddPaymentView: View {
     }
 
     private func checkAndSave() {
-        if amount > client.outstandingBalance && client.outstandingBalance > 0 {
+        // Warn whenever the payment is more than what is owed, including when nothing is owed.
+        if amount > max(client.outstandingBalance, 0) + 0.005 {
             showOverpayAlert = true
         } else {
             save()
@@ -133,6 +149,19 @@ struct AddPaymentView: View {
         guard MLDatabaseBridge.insertPayment(payment) != nil else {
             errorMessage = MLDatabaseBridge.lastError()
             showError    = true
+            return
+        }
+
+        let remaining = client.outstandingBalance - amount
+
+        // Nothing left to collect: reminders for this client's sales would only nag.
+        if remaining <= 0.005 {
+            NotificationService.shared.cancelAllReminders(forClientId: client.clientId)
+        }
+
+        // Balance reached exactly zero: tell the merchant (overpayment was warned about earlier).
+        if abs(remaining) < 0.005 {
+            showPaidInFullAlert = true
             return
         }
 

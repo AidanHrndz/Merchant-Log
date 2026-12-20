@@ -17,7 +17,6 @@ struct QuickAddView: View {
     @State private var quantityText:       String             = "1"
     @State private var selectedCategoryId: Int64              = 0
     @State private var categories:         [MLCategoryObject] = []
-    @State private var note:               String             = ""
     @State private var hasDueDate:         Bool               = false
     @State private var dueDate:            Date               = Date().addingTimeInterval(86400 * 7)
     @State private var showError:          Bool               = false
@@ -103,10 +102,6 @@ struct QuickAddView: View {
                         }
                         .pickerStyle(.menu)
                     }
-                }
-
-                Section(header: Text("Note (Optional)")) {
-                    TextField("e.g. Delivered to store", text: $note)
                 }
 
                 Section(header: Text("Due Date")) {

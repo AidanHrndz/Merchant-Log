@@ -28,7 +28,12 @@ class ClientListVM: ObservableObject {
         load()
     }
 
+    /// Permanently deletes a client AND everything attached to them:
+    /// transactions, payments (database cascade), scheduled reminders and photo files.
+    /// Callers must confirm with the user first; this cannot be undone.
     func delete(_ client: MLClientObject) {
+        ClientCleanup.removeFilesAndReminders(forClientId: client.clientId,
+                                              profilePhotoPath: client.photoPath)
         MLDatabaseBridge.deleteClient(client.clientId)
         load()
     }

@@ -18,6 +18,12 @@ struct sqlite3;
 
 namespace ML {
 
+struct CurrencyTotal {
+    std::string symbol;
+    double      outstanding        = 0.0;
+    double      collectedThisMonth = 0.0;
+};
+
 class Database {
 public:
     explicit Database(const std::string& dbPath);
@@ -64,9 +70,21 @@ public:
     std::vector<Category> fetchAllCategories();
 
     // ── Analytics ─────────────────────────────────────────────
+    // Totals are per currency: adding $ and pesos together is meaningless.
+    // outstanding  = sum of positive balances of ACTIVE (non-archived) clients
+    // collectedThisMonth = real payments only (corrections excluded), all clients
+    std::vector<CurrencyTotal> analyticsByCurrency();
+    // Sums of the above across currencies. Only meaningful if every client
+    // uses one currency; the UI should use analyticsByCurrency() instead.
     double totalOutstandingAllClients();
     double totalCollectedThisMonth();
+    // Active clients that still owe money AND have an unpaid transaction past due.
     int    countOverdueAccounts();
+
+    // ── Backup ────────────────────────────────────────────────
+    // Writes a complete, consistent copy of the database to `path` (any existing
+    // file there is replaced). Safe while the app is running, WAL included.
+    bool backupTo(const std::string& path);
 
     // ── Debt aging ────────────────────────────────────────────
     static DebtAge computeDebtAge(int64_t oldestUnpaidTimestamp,
@@ -78,6 +96,18 @@ private:
 
     bool openOrCreate(const std::string& path);
     bool applySchema();
+    bool migrateIfNeeded();
+    bool columnExists(const std::string& table, const std::string& column);
+
+    // Result of walking a client's ledger (see computeAging in the .cpp).
+    struct Aging {
+        double  totalOwed        = 0.0;
+        double  totalPaid        = 0.0;
+        int64_t oldestUnpaidAt   = 0;     // 0 = nothing unpaid
+        bool    hasPastDueUnpaid = false; // an unpaid transaction is past its due date
+        double  balance() const { return totalOwed - totalPaid; }
+    };
+    Aging computeAging(int64_t clientId, int64_t now);
     bool exec(const std::string& sql);
     void beginTransaction();
     void commit();

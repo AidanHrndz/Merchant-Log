@@ -166,9 +166,11 @@ class SharingService: NSObject, MFMessageComposeViewControllerDelegate {
                     y = margin
                 }
                 let date  = dateShort(pay.paidAt)
-                let note  = pay.note.isEmpty ? "Payment received" : pay.note
+                let base  = pay.note.isEmpty ? "Payment received" : pay.note
+                let note  = pay.isAdjustment ? "Adjustment: \(base)" : base
+                let sign  = pay.isAdjustment ? (pay.amount >= 0 ? "-" : "+") : "+"
                 let left  = "\(date)  \(note)"
-                let right = "+\(client.currencySymbol)\(String(format: "%.2f", pay.amount))"
+                let right = "\(sign)\(client.currencySymbol)\(String(format: "%.2f", abs(pay.amount)))"
 
                 left.draw(at: CGPoint(x: margin, y: y), withAttributes: bodyAttrs)
                 let rightWidth = right.size(withAttributes: bodyAttrs).width
@@ -176,7 +178,7 @@ class SharingService: NSObject, MFMessageComposeViewControllerDelegate {
                     at: CGPoint(x: pageWidth - margin - rightWidth, y: y),
                     withAttributes: [
                         .font: UIFont.systemFont(ofSize: 12),
-                        .foregroundColor: UIColor.systemGreen
+                        .foregroundColor: pay.isAdjustment ? UIColor.systemOrange : UIColor.systemGreen
                     ])
                 y += 18
             }
@@ -224,7 +226,7 @@ class SharingService: NSObject, MFMessageComposeViewControllerDelegate {
         }
 
         let amount  = String(format: "%@%.2f", currencySymbol, outstanding)
-        let message = "Hi \(clientName), this is a friendly reminder that you have an outstanding balance of \(amount). Please make a payment at your earliest convenience. Thank you!"
+        let message = String(localized: "Hi \(clientName), this is a friendly reminder that you have an outstanding balance of \(amount). Please make a payment at your earliest convenience. Thank you!")
 
         let vc          = MFMessageComposeViewController()
         vc.recipients   = [phone]
@@ -261,9 +263,12 @@ class SharingService: NSObject, MFMessageComposeViewControllerDelegate {
 
         for pay in payments {
             let date = dateShort(pay.paidAt)
-            let note = pay.note.isEmpty ? "Payment" : pay.note
+            let note = (pay.note.isEmpty ? "Payment" : pay.note)
                 .replacingOccurrences(of: ",", with: ";")
-            csv += "Payment,\(date),\(note),,\(String(format: "%.2f", pay.amount))\n"
+            // Adjustments are corrections, not money received: label them so the
+            // spreadsheet can tell them apart (positive = lowers balance).
+            let kind = pay.isAdjustment ? "Adjustment" : "Payment"
+            csv += "\(kind),\(date),\(note),,\(String(format: "%.2f", pay.amount))\n"
         }
 
         let filename = "Export_\(client.name.replacingOccurrences(of: " ", with: "_")).csv"

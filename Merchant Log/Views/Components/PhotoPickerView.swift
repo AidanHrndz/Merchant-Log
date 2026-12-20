@@ -2,7 +2,15 @@
 //  PhotoPickerView.swift
 //  Merchant Log
 //
-//  Created by Aidan Hernandez Solis on 5/26/26.
+//  Photo field used in forms: choose from the library or take a new photo.
+//  Inputs:
+//    selectedImage       binding to the preview image (nil = no photo)
+//    existingPath        relative path of the photo currently saved for this record
+//    deleteFileOnRemove  true  = removing deletes the file right away (new records)
+//                        false = leave the file; the caller deletes it when the user
+//                                actually saves (edit screens, so Cancel keeps the old photo)
+//    onPhotoSaved        called with the new relative path after a photo is stored
+//    onPhotoRemoved      called when the user taps the remove button
 //
 
 import SwiftUI
@@ -11,16 +19,17 @@ import PhotosUI
 struct PhotoPickerView: View {
     @Binding var selectedImage: UIImage?
     var existingPath: String?
+    var deleteFileOnRemove: Bool = true
     var onPhotoSaved: (String) -> Void
     var onPhotoRemoved: (() -> Void)?
 
     @State private var pickerItem: PhotosPickerItem?
     @State private var showFullScreen: Bool = false
+    @State private var showCamera: Bool     = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let image = selectedImage {
-                // Show selected image with remove button
                 ZStack(alignment: .topTrailing) {
                     Image(uiImage: image)
                         .resizable()
@@ -37,20 +46,24 @@ struct PhotoPickerView: View {
                             .foregroundColor(.white)
                             .shadow(radius: 2)
                     }
+                    .buttonStyle(.borderless)
                     .padding(8)
                 }
             } else {
-                // Photo picker button
-                PhotosPicker(selection: $pickerItem, matching: .images) {
-                    HStack {
-                        Image(systemName: "camera")
-                        Text("Add Photo")
+                HStack(spacing: 10) {
+                    PhotosPicker(selection: $pickerItem, matching: .images) {
+                        pickerLabel(icon: "photo.on.rectangle", title: "Choose Photo")
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(12)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .foregroundColor(.primary)
+                    .buttonStyle(.borderless)
+
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button {
+                            showCamera = true
+                        } label: {
+                            pickerLabel(icon: "camera", title: "Take Photo")
+                        }
+                        .buttonStyle(.borderless)
+                    }
                 }
             }
         }
@@ -60,10 +73,7 @@ struct PhotoPickerView: View {
                 guard let item,
                       let data  = try? await item.loadTransferable(type: Data.self),
                       let image = UIImage(data: data) else { return }
-                selectedImage = image
-                if let path = PhotoService.shared.savePhoto(image) {
-                    onPhotoSaved(path)
-                }
+                store(image)
             }
         }
         .fullScreenCover(isPresented: $showFullScreen) {
@@ -71,10 +81,33 @@ struct PhotoPickerView: View {
                 fullScreenViewer(image: image)
             }
         }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { image in store(image) }
+                .ignoresSafeArea()
+        }
+    }
+
+    private func pickerLabel(icon: String, title: LocalizedStringKey) -> some View {
+        HStack {
+            Image(systemName: icon)
+            Text(title)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(12)
+        .background(Color(.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .foregroundColor(.primary)
+    }
+
+    private func store(_ image: UIImage) {
+        selectedImage = image
+        if let path = PhotoService.shared.savePhoto(image) {
+            onPhotoSaved(path)
+        }
     }
 
     private func removePhoto() {
-        if let path = existingPath {
+        if deleteFileOnRemove, let path = existingPath {
             PhotoService.shared.deletePhoto(relativePath: path)
         }
         selectedImage = nil

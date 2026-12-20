@@ -20,6 +20,9 @@ struct Payment {
     std::string              note;
     std::optional<std::string> photoPath;
     int64_t                  paidAt        = 0;
+    // true for manual balance corrections (Edit Balance). They change what a
+    // client owes but are NOT money collected, so analytics ignore them.
+    bool                     isAdjustment  = false;
 };
 
 } // namespace ML

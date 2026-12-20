@@ -10,7 +10,7 @@
 
 namespace ML {
 
-constexpr int kCurrentSchemaVersion = 1;
+constexpr int kCurrentSchemaVersion = 2;
 
 inline const std::string kCreateClients = R"sql(
 CREATE TABLE IF NOT EXISTS clients (
@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS payments (
     amount         REAL    NOT NULL DEFAULT 0.0,
     note           TEXT    NOT NULL DEFAULT '',
     photo_path     TEXT,
-    paid_at        INTEGER NOT NULL
+    paid_at        INTEGER NOT NULL,
+    is_adjustment  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_pay_client ON payments(client_id);
 )sql";
