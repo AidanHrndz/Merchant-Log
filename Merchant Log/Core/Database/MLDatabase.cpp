@@ -130,12 +130,19 @@ void Database::rollback()         { exec("ROLLBACK;"); }
 
 // ── Debt aging ────────────────────────────────────────────────────────────────
 
-DebtAge Database::computeDebtAge(int64_t oldestUnpaid, int64_t now) {
-    if (oldestUnpaid == 0) return DebtAge::Current;
-    int days = daysBetween(oldestUnpaid, now);
-    if (days <= 30) return DebtAge::Current;
-    if (days <= 60) return DebtAge::Warning;
+DebtAge Database::computePaymentStatus(int64_t lastPaymentAt, int64_t owingSince,
+                                       double balance, int64_t now) {
+    if (balance <= 0.005) return DebtAge::Current;           // owes nothing
+    int64_t reference = lastPaymentAt > 0 ? lastPaymentAt : owingSince;
+    if (reference == 0) return DebtAge::Current;             // nothing to measure from
+    int days = daysBetween(reference, now);
+    if (days <= kGreenMaxDays)  return DebtAge::Current;
+    if (days <= kYellowMaxDays) return DebtAge::Warning;
     return DebtAge::Overdue;
+}
+
+int64_t Database::changeCount() const {
+    return db_ ? static_cast<int64_t>(sqlite3_total_changes64(db_)) : 0;
 }
 
 // ── Clients ───────────────────────────────────────────────────────────────────
@@ -330,6 +337,17 @@ Database::Aging Database::computeAging(int64_t clientId, int64_t now) {
         }
         sqlite3_finalize(stmt);
     }
+    {   // Most recent REAL payment (balance corrections are not payments).
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_,
+                "SELECT COALESCE(MAX(paid_at),0) FROM payments "
+                "WHERE client_id=? AND is_adjustment=0 AND amount>0;",
+                -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(stmt, 1, clientId);
+            if (sqlite3_step(stmt) == SQLITE_ROW) a.lastPaymentAt = sqlite3_column_int64(stmt, 0);
+        }
+        sqlite3_finalize(stmt);
+    }
 
     double remaining = std::max(0.0, a.totalPaid);   // credit left to apply
     {
@@ -384,7 +402,9 @@ void Database::populateBalances(std::vector<Client>& clients) {
         c.totalOwed      = a.totalOwed;
         c.totalPaid      = a.totalPaid;
         c.oldestUnpaidAt = a.oldestUnpaidAt;
-        c.debtAge        = computeDebtAge(a.oldestUnpaidAt, now);
+        c.lastPaymentAt  = a.lastPaymentAt;
+        c.debtAge        = computePaymentStatus(a.lastPaymentAt, a.oldestUnpaidAt,
+                                                a.balance(), now);
     }
 }
 

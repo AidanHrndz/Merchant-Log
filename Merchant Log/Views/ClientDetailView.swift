@@ -181,7 +181,7 @@ struct ClientDetailView: View {
 
     private var balanceHeader: some View {
         VStack(spacing: 8) {
-            ClientAvatar(name: vm.client.name, photoPath: vm.client.photoPath, tint: .green, size: 72)
+            ClientAvatar(name: vm.client.name, photoPath: vm.client.photoPath, tint: vm.client.statusColor, size: 72)
                 .onTapGesture {
                     if let path = vm.client.photoPath, !path.isEmpty {
                         photoToView = PhotoRef(path: path)
@@ -194,6 +194,14 @@ struct ClientDetailView: View {
             Text("\(vm.client.currencySymbol)\(vm.client.outstandingBalance, specifier: "%.2f")")
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundColor(vm.client.outstandingBalance > 0 ? .red : .green)
+
+            // Green / yellow / red by last payment (only while they owe money)
+            if vm.client.outstandingBalance > 0 {
+                Label(vm.client.lastPaymentText, systemImage: "clock")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundColor(vm.client.statusColor)
+            }
 
             HStack(spacing: 20) {
                 VStack {

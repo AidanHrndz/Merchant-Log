@@ -98,6 +98,7 @@
       }
     },
     "30+ days" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -108,6 +109,7 @@
       }
     },
     "60+ days" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -123,6 +125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una copia de seguridad es una carpeta con todos sus clientes, pagos y fotos. Guárdela en la app Archivos o en iCloud Drive para conservar sus registros si pierde o restablece este teléfono."
+          }
+        }
+      }
+    },
+    "A fresh copy is saved here automatically whenever you change something. On a new phone, install the app, choose Restore from Backup and pick this folder." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí se guarda una copia nueva automáticamente cada vez que cambias algo. En un teléfono nuevo, instala la app, elige «Restaurar desde copia» y selecciona esta carpeta."
           }
         }
       }
@@ -288,6 +300,26 @@
         }
       }
     },
+    "Automatic Backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia automática"
+          }
+        }
+      }
+    },
+    "Back Up Now" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar copia ahora"
+          }
+        }
+      }
+    },
     "Back Up to Files…" : {
       "localizations" : {
         "es-419" : {
@@ -299,6 +331,7 @@
       }
     },
     "Backup" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -380,6 +413,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre de la categoría"
+          }
+        }
+      }
+    },
+    "Change Folder…" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar carpeta…"
+          }
+        }
+      }
+    },
+    "Choose Backup Folder…" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir carpeta de copia…"
           }
         }
       }
@@ -505,6 +558,7 @@
       }
     },
     "Debt Age Breakdown" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
@@ -715,12 +769,32 @@
         }
       }
     },
+    "Folder" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta"
+          }
+        }
+      }
+    },
     "Hi %@, this is a friendly reminder that you have an outstanding balance of %@. Please make a payment at your earliest convenience. Thank you!" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hola %@, le recordamos que tiene un saldo pendiente de %@. Por favor realice un pago a la brevedad posible. ¡Gracias!"
+          }
+        }
+      }
+    },
+    "If this is a new phone, choose Restore From It to bring your data back. Replacing overwrites that backup with what is on this phone." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si este es un teléfono nuevo, elige «Restaurar desde ella» para recuperar tus datos. Reemplazar sobrescribe esa copia con lo que hay en este teléfono."
           }
         }
       }
@@ -765,12 +839,52 @@
         }
       }
     },
+    "Last backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última copia"
+          }
+        }
+      }
+    },
+    "Last paid %lld days ago" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último pago hace %lld días"
+          }
+        }
+      }
+    },
+    "Last payment 8–14 days ago" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último pago hace 8–14 días"
+          }
+        }
+      }
+    },
     "Locked" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bloqueado"
+          }
+        }
+      }
+    },
+    "Manual Backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia manual"
           }
         }
       }
@@ -794,6 +908,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre"
+          }
+        }
+      }
+    },
+    "Never paid" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca ha pagado"
           }
         }
       }
@@ -878,6 +1002,16 @@
         }
       }
     },
+    "No payment in over 14 days" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin pagos en más de 14 días"
+          }
+        }
+      }
+    },
     "No transactions in this category" : {
       "localizations" : {
         "es-419" : {
@@ -894,6 +1028,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguno"
+          }
+        }
+      }
+    },
+    "Not yet" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no"
           }
         }
       }
@@ -934,6 +1078,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aceptar"
+          }
+        }
+      }
+    },
+    "Only clients who owe money are listed. The color follows the date of their last payment." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se muestran los clientes que deben dinero. El color depende de la fecha de su último pago."
           }
         }
       }
@@ -998,6 +1152,36 @@
         }
       }
     },
+    "Paid in the last 7 days" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagaron en los últimos 7 días"
+          }
+        }
+      }
+    },
+    "Paid today" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagó hoy"
+          }
+        }
+      }
+    },
+    "Paid yesterday" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagó ayer"
+          }
+        }
+      }
+    },
     "Payment" : {
       "localizations" : {
         "es-419" : {
@@ -1034,6 +1218,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El pago vence mañana"
+          }
+        }
+      }
+    },
+    "Payment Status" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado de pagos"
           }
         }
       }
@@ -1178,6 +1372,16 @@
         }
       }
     },
+    "Replace It With This Phone's Data" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazarla con los datos de este teléfono"
+          }
+        }
+      }
+    },
     "Require Face ID / passcode" : {
       "localizations" : {
         "es-419" : {
@@ -1244,6 +1448,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurar desde copia…"
+          }
+        }
+      }
+    },
+    "Restore From It" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar desde ella"
           }
         }
       }
@@ -1351,6 +1565,36 @@
         }
       }
     },
+    "Stop" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener"
+          }
+        }
+      }
+    },
+    "Stop Automatic Backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener copia automática"
+          }
+        }
+      }
+    },
+    "Stop automatic backup?" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Detener la copia automática?"
+          }
+        }
+      }
+    },
     "Swipe left on a client in your main list to archive them" : {
       "localizations" : {
         "es-419" : {
@@ -1431,6 +1675,16 @@
         }
       }
     },
+    "The backup folder can't be reached. Reconnect the drive or choose the folder again." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede acceder a la carpeta de copia. Reconecta la unidad o elige la carpeta de nuevo."
+          }
+        }
+      }
+    },
     "The balance goes back up by this amount. It cannot be undone." : {
       "localizations" : {
         "es-419" : {
@@ -1441,12 +1695,32 @@
         }
       }
     },
+    "The copy already in your folder stays there, but it will no longer be updated." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia que ya está en tu carpeta se queda ahí, pero ya no se actualizará."
+          }
+        }
+      }
+    },
     "The database could not be copied: %@" : {
       "localizations" : {
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo copiar la base de datos: %@"
+          }
+        }
+      }
+    },
+    "This folder already has a backup" : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta carpeta ya tiene una copia"
           }
         }
       }
@@ -1623,6 +1897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sus clientes, pagos y fotos han sido restaurados."
+          }
+        }
+      }
+    },
+    "Your data is only on this phone right now. Choose a folder in the Files app (a USB drive, Google Drive, Dropbox, OneDrive, iCloud Drive or any storage you already use). Merchant Log saves a fresh copy there by itself every time something changes and keeps the last 7 days. It works offline: the copy is written right away and your storage app uploads it when the internet comes back." : {
+      "localizations" : {
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora tus datos solo están en este teléfono. Elige una carpeta en la app Archivos (una memoria USB, Google Drive, Dropbox, OneDrive, iCloud Drive o cualquier almacenamiento que ya uses). Merchant Log guarda ahí una copia nueva automáticamente cada vez que algo cambia y conserva los últimos 7 días. Funciona sin internet: la copia se guarda de inmediato y tu app de almacenamiento la sube cuando vuelva la conexión."
           }
         }
       }

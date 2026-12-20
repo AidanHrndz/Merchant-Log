@@ -52,9 +52,11 @@ import SwiftUI
 
 @main
 struct MerchantLogApp: App {
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         openDatabase()
+        AutoBackupService.start()
         // Notification permission is now requested the first time a due date is set
         // (see NotificationService.scheduleDueDateReminder), not at launch.
     }
@@ -63,6 +65,12 @@ struct MerchantLogApp: App {
         WindowGroup {
             AuthGateView {
                 ContentView()
+            }
+            // Save a fresh backup copy the moment the merchant leaves the app.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .inactive || phase == .background {
+                    AutoBackupService.run(force: false)
+                }
             }
         }
     }

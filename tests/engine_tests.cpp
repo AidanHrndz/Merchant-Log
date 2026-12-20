@@ -18,26 +18,30 @@ static Transaction tx(Database&db,int64_t cid,double price,int delivered,int due
     if(dueDaysAgo!=-9999) t.dueDate=daysAgo(dueDaysAgo); db.insertTransaction(t); return t; }
 static void pay(Database&db,int64_t cid,double amt,bool adj=false,const char*note=""){
     Payment p; p.clientId=cid; p.amount=amt; p.isAdjustment=adj; p.note=note; p.paidAt=daysAgo(1); db.insertPayment(p); }
+static void payAgo(Database&db,int64_t cid,double amt,int days,bool adj=false){
+    Payment p; p.clientId=cid; p.amount=amt; p.isAdjustment=adj; p.paidAt=daysAgo(days); db.insertPayment(p); }
 static Client load(Database&db,int64_t id){ std::vector<Client> v{db.fetchClient(id)}; db.populateBalances(v); return v[0]; }
 
 int main(){
     printf("1. Fully paid old debt is not flagged\n");
     { wipe("/tmp/ml_t1"); Database db("/tmp/ml_t1"); auto c=mk(db,"A"); tx(db,c.id,100,90,60); pay(db,c.id,100);
-      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),0),"balance 0"); CHECK(r.debtAge==DebtAge::Current,"debt age Current (was Overdue)");
+      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),0),"balance 0"); CHECK(r.debtAge==DebtAge::Current,"owes nothing -> green");
       CHECK(db.countOverdueAccounts()==0,"overdue count 0 (was 1)"); }
 
     printf("2. FIFO: payment covers the oldest transaction first\n");
     { wipe("/tmp/ml_t2"); Database db("/tmp/ml_t2"); auto c=mk(db,"B"); tx(db,c.id,100,90); tx(db,c.id,50,10); pay(db,c.id,120);
       auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),30),"balance 30");
-      CHECK(r.debtAge==DebtAge::Current,"90-day txn is covered; remaining 10-day txn is Current"); }
+      CHECK(r.oldestUnpaidAt>daysAgo(11),"90-day txn is covered first; oldest unpaid is the 10-day one");
+      CHECK(r.debtAge==DebtAge::Current,"paid yesterday -> green"); }
 
-    printf("3. Underpaid old debt stays Overdue\n");
+    printf("3. Partly paid old debt: still the oldest unpaid, but status follows last payment\n");
     { wipe("/tmp/ml_t3"); Database db("/tmp/ml_t3"); auto c=mk(db,"C"); tx(db,c.id,100,90); tx(db,c.id,50,10); pay(db,c.id,60);
-      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),90),"balance 90"); CHECK(r.debtAge==DebtAge::Overdue,"oldest txn only partly paid -> Overdue"); }
+      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),90),"balance 90"); CHECK(r.oldestUnpaidAt<daysAgo(89),"oldest txn only partly paid -> still the oldest unpaid");
+      CHECK(r.debtAge==DebtAge::Current,"but they paid yesterday -> green (status follows last payment)"); }
 
-    printf("4. 31-60 day bucket\n");
+    printf("4. Never paid: measured from when they started owing\n");
     { wipe("/tmp/ml_t4"); Database db("/tmp/ml_t4"); auto c=mk(db,"D"); tx(db,c.id,100,45); auto r=load(db,c.id);
-      CHECK(r.debtAge==DebtAge::Warning,"45 days unpaid -> Warning"); }
+      CHECK(r.debtAge==DebtAge::Overdue,"owes for 45 days, never paid -> red"); }
 
     printf("5. Overpayment\n");
     { wipe("/tmp/ml_t5"); Database db("/tmp/ml_t5"); auto c=mk(db,"E"); tx(db,c.id,100,90); pay(db,c.id,150);
@@ -71,7 +75,7 @@ int main(){
 
     printf("9. Owing only through a manual 'add to balance' correction\n");
     { wipe("/tmp/ml_t9"); Database db("/tmp/ml_t9"); auto c=mk(db,"G"); Payment p; p.clientId=c.id; p.amount=-75; p.isAdjustment=true; p.paidAt=daysAgo(70); db.insertPayment(p);
-      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),75),"balance 75"); CHECK(r.debtAge==DebtAge::Overdue,"aged from the correction date (70d)"); }
+      auto r=load(db,c.id); CHECK(near(r.outstandingBalance(),75),"balance 75"); CHECK(r.debtAge==DebtAge::Overdue,"never paid anything, owes since correction 70d ago -> red"); }
 
     printf("10. Migration v1 -> v2 on a database shaped like the one already on a phone\n");
     { wipe("/tmp/ml_v1.sqlite");
@@ -105,6 +109,43 @@ int main(){
       CHECK(cl.size()==1&&cl[0].name=="Backed up","client present in the copy");
       std::vector<Client> v{copy.fetchClient(cl[0].id)}; copy.populateBalances(v); CHECK(near(v[0].outstandingBalance(),50),"balance 50 in the copy");
       Client extra=mk(db,"Added after backup"); (void)extra; CHECK(copy.fetchClients("","",false).size()==1,"copy is independent of later changes"); }
+
+
+    printf("12. Status follows the LAST PAYMENT: <=7d green, 8-14d yellow, >14d red\n");
+    { wipe("/tmp/ml_t12"); Database db("/tmp/ml_t12");
+      auto st=[&](const char*n,int paidDaysAgo)->DebtAge{ auto c=mk(db,n); tx(db,c.id,500,200); payAgo(db,c.id,10,paidDaysAgo); return load(db,c.id).debtAge; };
+      CHECK(st("a",0)==DebtAge::Current,"paid today -> green");
+      CHECK(st("b",7)==DebtAge::Current,"7 days ago -> green (boundary)");
+      CHECK(st("c",8)==DebtAge::Warning,"8 days ago -> yellow (boundary)");
+      CHECK(st("d",14)==DebtAge::Warning,"14 days ago -> yellow (boundary)");
+      CHECK(st("e",15)==DebtAge::Overdue,"15 days ago -> red (boundary)");
+      CHECK(st("f",90)==DebtAge::Overdue,"90 days ago -> red");
+      { auto c=mk(db,"g"); tx(db,c.id,500,200); payAgo(db,c.id,10,3); payAgo(db,c.id,10,20);
+        auto r=load(db,c.id); CHECK(r.debtAge==DebtAge::Current,"newest payment wins over older ones");
+        CHECK(std::llabs(r.lastPaymentAt-daysAgo(3))<5,"lastPaymentAt is the newest real payment"); } }
+
+    printf("13. Status edge cases\n");
+    { wipe("/tmp/ml_t13"); Database db("/tmp/ml_t13");
+      { auto c=mk(db,"settled"); tx(db,c.id,100,100); payAgo(db,c.id,100,60);
+        CHECK(load(db,c.id).debtAge==DebtAge::Current,"owes nothing, last paid 60d ago -> green, not chased"); }
+      { auto c=mk(db,"credit"); tx(db,c.id,100,100); payAgo(db,c.id,150,60);
+        CHECK(load(db,c.id).debtAge==DebtAge::Current,"overpaid -> green"); }
+      { auto c=mk(db,"fresh"); tx(db,c.id,100,3);
+        CHECK(load(db,c.id).debtAge==DebtAge::Current,"never paid, owes since 3 days -> green"); }
+      { auto c=mk(db,"waiting"); tx(db,c.id,100,10);
+        CHECK(load(db,c.id).debtAge==DebtAge::Warning,"never paid, owes since 10 days -> yellow"); }
+      { auto c=mk(db,"adjusted"); tx(db,c.id,500,100); payAgo(db,c.id,10,20); payAgo(db,c.id,-5,1,true);
+        auto r=load(db,c.id);
+        CHECK(r.debtAge==DebtAge::Overdue,"a balance correction yesterday does not count as a payment -> still red");
+        CHECK(std::llabs(r.lastPaymentAt-daysAgo(20))<5,"lastPaymentAt ignores corrections"); }
+      { auto c=mk(db,"refund-like"); tx(db,c.id,500,100); payAgo(db,c.id,-30,1);
+        CHECK(load(db,c.id).lastPaymentAt==0,"a negative non-adjustment amount is not a payment"); } }
+
+    printf("14. changeCount goes up when data is saved\n");
+    { wipe("/tmp/ml_t14"); Database db("/tmp/ml_t14"); int64_t before=db.changeCount(); mk(db,"x");
+      CHECK(db.changeCount()>before,"saving a client bumps changeCount");
+      int64_t mid=db.changeCount(); (void)db.fetchClients("","",false);
+      CHECK(db.changeCount()==mid,"reading does not"); }
 
     printf("\n%d checks, %d failed\n",checks,fails); return fails?1:0;
 }

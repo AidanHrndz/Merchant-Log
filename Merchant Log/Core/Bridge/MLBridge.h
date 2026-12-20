@@ -8,11 +8,12 @@
 
 NS_ASSUME_NONNULL_BEGIN//asummes no pinter is NIL unless explicitly stated
 
-//Debt age bucket (mirrors ML::DebtAge)
+//Client payment status (mirrors ML::DebtAge). Based on the last real payment
+//while the client owes money.
 typedef NS_ENUM(NSInteger, MLDebtAge) {
-    MLDebtAgeCurrent  = 0,   // 0–30 days = green
-    MLDebtAgeWarning  = 1,   // 31–60 days = yellow
-    MLDebtAgeOverdue  = 2    // 60+ days = red
+    MLDebtAgeCurrent  = 0,   // paid within 7 days (or owes nothing) = green
+    MLDebtAgeWarning  = 1,   // last payment 8–14 days ago           = yellow
+    MLDebtAgeOverdue  = 2    // last payment more than 14 days ago   = red
 };
 
 //Model objects exposed to Swift
@@ -32,7 +33,8 @@ typedef NS_ENUM(NSInteger, MLDebtAge) {
 @property (nonatomic) double        totalOwed;
 @property (nonatomic) double        totalPaid;
 @property (nonatomic) double        outstandingBalance;
-@property (nonatomic) MLDebtAge     debtAge;
+@property (nonatomic) int64_t       lastPaymentAt;  // Unix seconds of the latest real payment, 0 = never paid
+@property (nonatomic) MLDebtAge     debtAge;        // payment status (green/yellow/red)
 @end
 
 @interface MLTransactionObject : NSObject
@@ -93,6 +95,8 @@ typedef NS_ENUM(NSInteger, MLDebtAge) {
 
 //Writes a full, consistent copy of the database to `path`. Returns YES on success.
 + (BOOL)backupDatabaseToPath:(NSString *)path;
+// Goes up every time something is saved; used by the automatic backup.
++ (int64_t)changeCount;
 
 //Returns the last error string if any operation fails.
 + (NSString *)lastError;

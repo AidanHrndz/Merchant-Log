@@ -151,14 +151,23 @@ struct AddTransactionView: View {
 
     private func saveCategory() {
         let trimmed = newCategoryName.trimmingCharacters(in: .whitespaces)
+        newCategoryName = ""
         guard !trimmed.isEmpty else { return }
+
+        if let existing = categories.first(where: {
+            $0.name.caseInsensitiveCompare(trimmed) == .orderedSame
+        }) {
+            selectedCategoryId = existing.categoryId
+            return
+        }
+
         let cat      = MLCategoryObject()
         cat.name     = trimmed
         cat.colorHex = "#378ADD"
-        if MLDatabaseBridge.insertCategory(cat) != nil {
+        if let saved = MLDatabaseBridge.insertCategory(cat) {
             loadCategories()
+            selectedCategoryId = saved.categoryId
         }
-        newCategoryName = ""
     }
 
     private func save() {

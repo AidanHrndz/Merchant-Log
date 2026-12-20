@@ -26,8 +26,10 @@ class DashboardVM: ObservableObject {
             includeArchived: false
         )
 
-        // Only clients who actually owe money belong in a debt-age bucket.
+        // Only clients who actually owe money belong in a status bucket.
+        // Oldest last payment first (never paid = 0 = first), so the most neglected lead each list.
         let owing = all.filter { $0.outstandingBalance > 0 }
+                       .sorted { $0.lastPaymentAt < $1.lastPaymentAt }
         currentClients = owing.filter { $0.debtAge.rawValue == 0 }
         warningClients = owing.filter { $0.debtAge.rawValue == 1 }
         overdueClients = owing.filter { $0.debtAge.rawValue == 2 }

@@ -13,10 +13,12 @@
 
 import Foundation
 
-enum BackupError: LocalizedError {
+// nonisolated: the automatic backup throws these from a background thread.
+nonisolated enum BackupError: LocalizedError {
     case database(String)
     case notABackup
     case unreadable
+    case folderUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -26,6 +28,8 @@ enum BackupError: LocalizedError {
             return String(localized: "That folder does not contain a Merchant Log backup.")
         case .unreadable:
             return String(localized: "The backup could not be read. Your current data was kept.")
+        case .folderUnavailable:
+            return String(localized: "The backup folder can't be reached. Reconnect the drive or choose the folder again.")
         }
     }
 }
@@ -77,7 +81,16 @@ enum BackupService {
         let accessed = folder.startAccessingSecurityScopedResource()
         defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
 
-        let sourceDB = folder.appendingPathComponent("merchantlog.sqlite")
+        // The user may pick the backup folder itself, or the folder that was chosen for
+        // automatic backup (which holds a "MerchantLog-Backup" folder inside it).
+        var backupRoot = folder
+        if !fm.fileExists(atPath: backupRoot.appendingPathComponent("merchantlog.sqlite").path) {
+            let nested = folder.appendingPathComponent(AutoBackupService.folderName)
+            if fm.fileExists(atPath: nested.appendingPathComponent("merchantlog.sqlite").path) {
+                backupRoot = nested
+            }
+        }
+        let sourceDB = backupRoot.appendingPathComponent("merchantlog.sqlite")
         guard fm.fileExists(atPath: sourceDB.path) else { throw BackupError.notABackup }
 
         // 1. Safety copy of what is there now.
@@ -88,7 +101,7 @@ enum BackupService {
         MLDatabaseBridge.closeDatabase()
         removeDatabaseFiles()
         do {
-            try fm.copyItem(at: sourceDB, to: databaseURL)
+            try coordinatedRead(sourceDB) { try fm.copyItem(at: $0, to: databaseURL) }
         } catch {
             revert(to: safety)
             throw error
@@ -99,19 +112,34 @@ enum BackupService {
         }
 
         // 3. Bring the photos back (same file names, so database paths stay valid).
-        let sourcePhotos = folder.appendingPathComponent("photos")
+        let sourcePhotos = backupRoot.appendingPathComponent("photos")
         if fm.fileExists(atPath: sourcePhotos.path) {
             let dest = documents.appendingPathComponent("photos")
             try fm.createDirectory(at: dest, withIntermediateDirectories: true)
             for name in try fm.contentsOfDirectory(atPath: sourcePhotos.path) {
                 let target = dest.appendingPathComponent(name)
                 try? fm.removeItem(at: target)
-                try fm.copyItem(at: sourcePhotos.appendingPathComponent(name), to: target)
+                try coordinatedRead(sourcePhotos.appendingPathComponent(name)) {
+                    try fm.copyItem(at: $0, to: target)
+                }
             }
         }
 
         // 4. Reminders belong to the old data; rebuild them from the restored data.
         NotificationService.shared.rescheduleAll()
+    }
+
+    /// Reads a file through the file coordinator. For a file that lives in a cloud
+    /// folder (Google Drive, Dropbox, iCloud Drive...) this makes iOS download it first.
+    private static func coordinatedRead(_ url: URL, _ body: (URL) throws -> Void) throws {
+        var coordError: NSError?
+        var failure: Error?
+        NSFileCoordinator(filePresenter: nil)
+            .coordinate(readingItemAt: url, options: [], error: &coordError) { readable in
+                do { try body(readable) } catch { failure = error }
+            }
+        if let coordError { throw coordError }
+        if let failure    { throw failure }
     }
 
     private static func removeDatabaseFiles() {

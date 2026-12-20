@@ -26,6 +26,9 @@
 import SwiftUI
 
 struct ContentView: View {
+    // Empty until the merchant chooses a backup folder (see SettingsView).
+    @AppStorage("autoBackupFolderName") private var backupFolderName = ""
+
     var body: some View {
         TabView {
             ClientListView()
@@ -47,6 +50,8 @@ struct ContentView: View {
                 .tabItem {
                     Label("Settings", systemImage: "gearshape.fill")
                 }
+                .badge(backupFolderName.isEmpty ? 1 : 0)   // red dot = "set up your backup"
+
         }
         .accentColor(.green)
     }

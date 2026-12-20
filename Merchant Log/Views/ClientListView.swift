@@ -196,7 +196,7 @@ struct ClientListView: View {
         HStack(spacing: 14) {
             ClientAvatar(name: client.name,
                          photoPath: client.photoPath,
-                         tint: debtAgeColor(client.debtAge),
+                         tint: client.statusColor,
                          size: 46)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -217,46 +217,26 @@ struct ClientListView: View {
                     .font(.body)
                     .fontWeight(.semibold)
                     .foregroundColor(client.outstandingBalance > 0 ? .red : .green)
-                debtAgeBadge(client.debtAge)
+                statusBadge(client)
             }
         }
         .padding(.vertical, 4)
     }
 
-    // ── Debt age helpers ──────────────────────────────────────────────────────
-
-    private func debtAgeColor(_ age: MLDebtAge) -> Color {
-        switch age.rawValue {
-        case 0:  return .green
-        case 1:  return .orange
-        case 2:  return .red
-        default: return .green
-        }
-    }
+    // ── Payment status helpers ────────────────────────────────────────────────
+    // Color and wording come from the client's LAST PAYMENT (see PaymentStatus.swift).
 
     @ViewBuilder
-    private func debtAgeBadge(_ age: MLDebtAge) -> some View {
-        switch age.rawValue {
-        case 1:
-            Text("30+ days")
+    private func statusBadge(_ client: MLClientObject) -> some View {
+        if client.debtAge.rawValue >= 1 {
+            Text(client.lastPaymentText)
                 .font(.caption2)
                 .fontWeight(.medium)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(Color.orange.opacity(0.15))
-                .foregroundColor(.orange)
+                .background(client.statusColor.opacity(0.15))
+                .foregroundColor(client.statusColor)
                 .clipShape(Capsule())
-        case 2:
-            Text("60+ days")
-                .font(.caption2)
-                .fontWeight(.medium)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Color.red.opacity(0.15))
-                .foregroundColor(.red)
-                .clipShape(Capsule())
-        default:
-            EmptyView()
         }
     }
 

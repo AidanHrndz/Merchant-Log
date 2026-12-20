@@ -86,9 +86,22 @@ public:
     // file there is replaced). Safe while the app is running, WAL included.
     bool backupTo(const std::string& path);
 
-    // ── Debt aging ────────────────────────────────────────────
-    static DebtAge computeDebtAge(int64_t oldestUnpaidTimestamp,
-                                  int64_t nowTimestamp);
+    // ── Payment status (green / yellow / red) ─────────────────
+    // Days since the last real payment. Thresholds: <=7 green, <=14 yellow, else red.
+    static constexpr int kGreenMaxDays  = 7;
+    static constexpr int kYellowMaxDays = 14;
+
+    // balance <= 0           -> Current (owes nothing, nothing to chase)
+    // else reference date is the last real payment, or if the client never paid,
+    // the date they started owing (owingSince).
+    static DebtAge computePaymentStatus(int64_t lastPaymentAt,
+                                        int64_t owingSince,
+                                        double  balance,
+                                        int64_t now);
+
+    // Total rows changed since this database was opened. Goes up whenever anything
+    // is saved; the auto-backup uses it to know whether there is something new.
+    int64_t changeCount() const;
 
 private:
     sqlite3*    db_   = nullptr;
@@ -104,6 +117,7 @@ private:
         double  totalOwed        = 0.0;
         double  totalPaid        = 0.0;
         int64_t oldestUnpaidAt   = 0;     // 0 = nothing unpaid
+        int64_t lastPaymentAt    = 0;     // newest real (non-adjustment) payment, 0 = never
         bool    hasPastDueUnpaid = false; // an unpaid transaction is past its due date
         double  balance() const { return totalOwed - totalPaid; }
     };

@@ -29,6 +29,7 @@ static MLClientObject *toObjC(const ML::Client &c) {
     o.totalOwed         = c.totalOwed;
     o.totalPaid         = c.totalPaid;
     o.outstandingBalance = c.outstandingBalance();
+    o.lastPaymentAt     = c.lastPaymentAt;
     o.debtAge           = static_cast<MLDebtAge>(c.debtAge);
     return o;
 }
@@ -162,6 +163,10 @@ static ML::Category fromObjC(MLCategoryObject *o) {
 + (BOOL)backupDatabaseToPath:(NSString *)path {
     if (!gDB) return NO;
     return gDB->backupTo(path.UTF8String);
+}
+
++ (int64_t)changeCount {
+    return gDB ? gDB->changeCount() : 0;
 }
 
 + (NSString *)lastError {

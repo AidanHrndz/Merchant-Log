@@ -17,6 +17,8 @@ struct QuickAddView: View {
     @State private var quantityText:       String             = "1"
     @State private var selectedCategoryId: Int64              = 0
     @State private var categories:         [MLCategoryObject] = []
+    @State private var newCategoryName:    String             = ""
+    @State private var showAddCategory:    Bool               = false
     @State private var hasDueDate:         Bool               = false
     @State private var dueDate:            Date               = Date().addingTimeInterval(86400 * 7)
     @State private var showError:          Bool               = false
@@ -102,6 +104,12 @@ struct QuickAddView: View {
                         }
                         .pickerStyle(.menu)
                     }
+                    Button {
+                        showAddCategory = true
+                    } label: {
+                        Label("Add Category", systemImage: "plus")
+                            .font(.subheadline)
+                    }
                 }
 
                 Section(header: Text("Due Date")) {
@@ -130,6 +138,13 @@ struct QuickAddView: View {
                         .disabled(!canSave)
                 }
             }
+            .alert("New Category", isPresented: $showAddCategory) {
+                TextField("Category name", text: $newCategoryName)
+                Button("Add") { saveCategory() }
+                Button("Cancel", role: .cancel) { newCategoryName = "" }
+            } message: {
+                Text("Enter a name for the new category.")
+            }
             .alert("Could not save", isPresented: $showError) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -141,6 +156,32 @@ struct QuickAddView: View {
     private func loadCategories() {
         categories = MLDatabaseBridge.fetchAllCategories()
             as? [MLCategoryObject] ?? []
+    }
+
+    /// Creates the category and selects it for this transaction.
+    /// If a category with that name already exists, just selects it.
+    private func saveCategory() {
+        let trimmed = newCategoryName.trimmingCharacters(in: .whitespaces)
+        newCategoryName = ""
+        guard !trimmed.isEmpty else { return }
+
+        if let existing = categories.first(where: {
+            $0.name.caseInsensitiveCompare(trimmed) == .orderedSame
+        }) {
+            selectedCategoryId = existing.categoryId
+            return
+        }
+
+        let cat      = MLCategoryObject()
+        cat.name     = trimmed
+        cat.colorHex = "#378ADD"
+        if let saved = MLDatabaseBridge.insertCategory(cat) {
+            loadCategories()
+            selectedCategoryId = saved.categoryId
+        } else {
+            errorMessage = MLDatabaseBridge.lastError()
+            showError    = true
+        }
     }
 
     private func save() {

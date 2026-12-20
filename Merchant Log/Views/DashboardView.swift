@@ -137,7 +137,7 @@ struct DashboardView: View {
 
     private var debtAgeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Debt Age Breakdown")
+            Text("Payment Status")
                 .font(.headline)
                 .padding(.horizontal, 4)
 
@@ -153,7 +153,7 @@ struct DashboardView: View {
                 // Overdue bucket
                 if !vm.overdueClients.isEmpty {
                     debtBucket(
-                        title: "60+ Days Overdue",
+                        title: "No payment in over 14 days",
                         clients: vm.overdueClients,
                         color: .red
                     )
@@ -161,7 +161,7 @@ struct DashboardView: View {
                 // Warning bucket
                 if !vm.warningClients.isEmpty {
                     debtBucket(
-                        title: "30–60 Days",
+                        title: "Last payment 8–14 days ago",
                         clients: vm.warningClients,
                         color: .orange
                     )
@@ -169,17 +169,21 @@ struct DashboardView: View {
                 // Current bucket
                 if !vm.currentClients.isEmpty {
                     debtBucket(
-                        title: "Under 30 Days",
+                        title: "Paid in the last 7 days",
                         clients: vm.currentClients,
                         color: .green
                     )
                 }
+                Text("Only clients who owe money are listed. The color follows the date of their last payment.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 4)
             }
         }
     }
 
     private func debtBucket(
-        title: String,
+        title: LocalizedStringKey,
         clients: [MLClientObject],
         color: Color
     ) -> some View {
@@ -210,11 +214,11 @@ struct DashboardView: View {
                             Text(client.name)
                                 .font(.subheadline)
                                 .foregroundColor(.primary)
-                            if !client.city.isEmpty {
-                                Text(client.city)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
+                            Text([client.city, client.lastPaymentText]
+                                    .filter { !$0.isEmpty }
+                                    .joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
                         }
                         Spacer()
                         Text("\(client.currencySymbol)\(client.outstandingBalance, specifier: "%.2f")")
